@@ -233,4 +233,4 @@ ReactやTypeScriptについては、本リリース以降に必要性を検討�
 
 ## ER図
 
-[![Image from Gyazo](https://i.gyazo.com/94c9a1a76126aa81f9b577b3c1ec9de9.png)](https://gyazo.com/94c9a1a76126aa81f9b577b3c1ec9de9)
+[![Image from Gyazo](https://i.gyazo.com/fa5ca442c9f6c28a9563bc7b481f3c87.png)](https://gyazo.com/fa5ca442c9f6c28a9563bc7b481f3c87)
