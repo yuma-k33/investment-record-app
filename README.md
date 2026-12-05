@@ -228,3 +228,9 @@ ReactやTypeScriptについては、本リリース以降に必要性を検討�
 ## 画面遷移図
 
 [Figma画面遷移図](https://www.figma.com/design/tG5jnUa7Arpxk9jryQAmPt/Investment-Record-App---%E7%94%BB%E9%9D%A2%E9%81%B7%E7%A7%BB%E5%9B%B3?node-id=14-2&t=IwovxDknpY1iLyH3-1)
+
+
+
+## ER図
+
+[![Image from Gyazo](https://i.gyazo.com/fa5ca442c9f6c28a9563bc7b481f3c87.png)](https://gyazo.com/fa5ca442c9f6c28a9563bc7b481f3c87)
