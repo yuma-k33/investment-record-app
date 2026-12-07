@@ -1,0 +1,34 @@
+# macOS
+.DS_Store
+
+# 環境変数・秘密情報
+/.env*
+!/.env.example
+/config/master.key
+/config/credentials/*.key
+/.kamal/secrets*
+
+# Bundler
+/.bundle
+/vendor/bundle
+
+# ログ・一時ファイル
+/log/*
+/tmp/*
+!/log/.keep
+!/tmp/.keep
+
+# ストレージ
+/storage/*
+!/storage/.keep
+
+# JavaScript
+/node_modules/
+
+# ビルドされたファイル
+/app/assets/builds/*
+!/app/assets/builds/.keep
+/public/assets/
+
+# テストカバレッジ
+/coverage/
