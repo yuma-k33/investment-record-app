@@ -234,3 +234,31 @@ ReactやTypeScriptについては、本リリース以降に必要性を検討�
 ## ER図
 
 [![Image from Gyazo](https://i.gyazo.com/fa5ca442c9f6c28a9563bc7b481f3c87.png)](https://gyazo.com/fa5ca442c9f6c28a9563bc7b481f3c87)
+
+
+
+---
+
+## 開発環境
+
+- Ruby 3.4.8
+- Ruby on Rails 8.1.4.1
+- PostgreSQL 18
+- Node.js 24
+- Yarn 1.22.22
+- Tailwind CSS 4.3.5
+- Docker / Docker Compose
+
+## 開発環境の起動方法
+
+Docker Desktopを起動した状態で、以下のコマンドを実行してください。
+
+    git clone https://github.com/yuma-k33/investment-record-app.git
+    cd investment-record-app
+    docker compose up --build
+
+起動後、ブラウザで以下のURLにアクセスしてください。
+
+http://localhost:3000
+
+開発環境を停止する場合は、Control + Cを押してください。
