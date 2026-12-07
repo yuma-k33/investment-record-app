@@ -241,7 +241,7 @@ ReactやTypeScriptについては、本リリース以降に必要性を検討�
 
 ## 開発環境
 
-- Ruby 3.4.8
+- Ruby 3.4.13
 - Ruby on Rails 8.1.4.1
 - PostgreSQL 18
 - Node.js 24
