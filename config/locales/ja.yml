@@ -2,12 +2,22 @@ ja:
   activerecord:
     models:
       user: ユーザー
+      position: ポジション
     attributes:
       user:
         name: ユーザー名
         email: メールアドレス
         password: パスワード
         password_confirmation: パスワード（確認用）
+      position:
+        asset_type: 投資対象
+        symbol: 銘柄
+        side: 売買方向
+        entry_date: 取引開始日
+        entry_price: 取得価格
+        price_currency: 価格通貨
+        quantity: 数量
+        quantity_unit: 数量単位
   errors:
     format: "%{attribute}%{message}"
     messages:
@@ -17,3 +27,6 @@ ja:
       too_short: は%{count}文字以上で入力してください
       too_long: は%{count}文字以内で入力してください
       confirmation: が%{attribute}と一致しません
+      inclusion: を正しく選択してください
+      not_a_number: は数値で入力してください
+      greater_than: は%{count}より大きい値を入力してください

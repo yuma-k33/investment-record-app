@@ -1,0 +1,23 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  user: one
+  asset_type: 3
+  symbol: XAUUSD
+  side: 0
+  entry_date: 2026-12-01
+  entry_price: 2650.50
+  price_currency: USD
+  quantity: 0.1
+  quantity_unit: lot
+
+two:
+  user: two
+  asset_type: 1
+  symbol: USDJPY
+  side: 1
+  entry_date: 2026-12-05
+  entry_price: 150.25
+  price_currency: JPY
+  quantity: 1
+  quantity_unit: lot

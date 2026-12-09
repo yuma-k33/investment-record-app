@@ -1,0 +1,32 @@
+class PositionsController < ApplicationController
+  before_action :require_login
+
+  def new
+    @position = current_user.positions.build
+  end
+
+  def create
+    @position = current_user.positions.build(position_params)
+
+    if @position.save
+      redirect_to calendar_path, notice: "ポジションを登録しました"
+    else
+      render :new, status: :unprocessable_entity
+    end
+  end
+
+  private
+
+  def position_params
+    params.require(:position).permit(
+      :asset_type,
+      :symbol,
+      :side,
+      :entry_date,
+      :entry_price,
+      :price_currency,
+      :quantity,
+      :quantity_unit
+    )
+  end
+end
