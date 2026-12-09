@@ -1,6 +1,8 @@
 class User < ApplicationRecord
   has_secure_password
 
+  has_many :positions
+
   normalizes :email, with: ->(email) { email.strip.downcase }
 
   validates :name, presence: true, length: { maximum: 50 }
