@@ -89,6 +89,51 @@ class PositionsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to calendar_path
   end
 
+    test "should get index when logged in" do
+    log_in
+
+    get positions_path
+
+    assert_response :success
+  end
+
+  test "should display only own positions" do
+    log_in
+
+    get positions_path
+
+    assert_select "tbody td", text: "XAUUSD"
+    assert_select "tbody td", text: "BTCUSD"
+    assert_select "tbody td", text: "USDJPY", count: 0
+  end
+
+  test "should display positions in descending entry date order" do
+    log_in
+
+    get positions_path
+
+    assert_select "tbody tr", count: 2 do |rows|
+      assert_select rows[0], "td", text: "BTCUSD"
+      assert_select rows[1], "td", text: "XAUUSD"
+    end
+  end
+
+  test "should redirect index when not logged in" do
+    get positions_path
+
+    assert_redirected_to login_path
+  end
+
+  test "should display message when no positions exist" do
+    log_in
+    @user.positions.destroy_all
+
+    get positions_path
+
+    assert_response :success
+    assert_select "p", text: "まだポジションが登録されていません。"
+  end
+
   private
 
   def log_in

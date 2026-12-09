@@ -1,6 +1,10 @@
 class PositionsController < ApplicationController
   before_action :require_login
 
+  def index
+    @positions = current_user.positions.order(entry_date: :desc, id: :desc)
+  end
+
   def new
     @position = current_user.positions.build
   end

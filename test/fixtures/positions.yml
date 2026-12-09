@@ -21,3 +21,14 @@ two:
   price_currency: JPY
   quantity: 1
   quantity_unit: lot
+
+three:
+  user: one
+  asset_type: 2
+  symbol: BTCUSD
+  side: 0
+  entry_date: 2026-12-07
+  entry_price: 95000
+  price_currency: USD
+  quantity: 0.01
+  quantity_unit: BTC

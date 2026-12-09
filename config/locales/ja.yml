@@ -30,3 +30,12 @@ ja:
       inclusion: を正しく選択してください
       not_a_number: は数値で入力してください
       greater_than: は%{count}より大きい値を入力してください
+  enums:
+    position:
+      asset_type:
+        stock: 株式
+        fx: FX
+        crypto: 仮想通貨
+        commodity: コモディティ
+        index: 株価指数
+        other: その他
