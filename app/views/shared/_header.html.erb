@@ -3,8 +3,13 @@
     <%= link_to "Investment Record App", root_path, class: "text-xl font-bold" %>
 
     <nav class="flex items-center gap-4">
-      <span>ログイン</span>
-      <%= link_to "新規登録", new_user_path %>
+      <% if current_user %>
+        <span><%= current_user.name %></span>
+        <%= button_to "ログアウト", logout_path, method: :delete %>
+      <% else %>
+        <%= link_to "ログイン", login_path %>
+        <%= link_to "新規登録", new_user_path %>
+      <% end %>
     </nav>
   </div>
 </header>
