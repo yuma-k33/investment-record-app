@@ -1,0 +1,36 @@
+<div class="max-w-md mx-auto px-4 py-10">
+        <h1 class="text-2xl font-bold text-center mb-6">新規登録</h1>
+
+        <% if @user.errors.any? %>
+        <div class="text-red-600">
+            <ul>
+            <% @user.errors.full_messages.each do |message| %>
+                <li><%= message %></li>
+            <% end %>
+            </ul>
+            </div>
+        <% end %>
+
+        <%= form_with model: @user do |f| %>
+        <div class="mb-4">
+            <%= f.label :name, "ユーザー名", class: "block mb-1" %>
+            <%= f.text_field :name, class: "w-full border border-gray-300 rounded px-3 py-2" %>
+        </div>
+
+        <div class="mb-4">
+            <%= f.label :email, "メールアドレス", class: "block mb-1" %>
+            <%= f.email_field :email, class: "w-full border border-gray-300 rounded px-3 py-2" %>
+        </div>
+
+        <div class="mb-4">
+            <%= f.label :password, "パスワード", class: "block mb-1" %>
+            <%= f.password_field :password, autocomplete: "new-password", class: "w-full border border-gray-300 rounded px-3 py-2" %>
+        </div>
+        <div class="mb-4">
+            <%= f.label :password_confirmation, "パスワード（確認用）", class: "block mb-1" %>
+            <%= f.password_field :password_confirmation, autocomplete: "new-password", class: "w-full border border-gray-300 rounded px-3 py-2" %>
+        </div>
+        <%= f.submit "登録する", class: "w-full bg-blue-600 text-white font-bold py-3 rounded hover:bg-blue-700 cursor-pointer" %>
+        <% end %>
+</div>
+
