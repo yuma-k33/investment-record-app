@@ -42,8 +42,11 @@
     </dl>
   </div>
 
-  <div class="mt-6">
+  <div class="mt-6 flex justify-between items-center">
     <%= link_to "取引履歴へ戻る", positions_path,
         class: "inline-block border border-gray-300 rounded-lg px-4 py-2 hover:bg-gray-100" %>
+
+    <%= link_to "編集する", edit_position_path(@position),
+        class: "inline-block bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-4 py-2" %>
   </div>
 </div>

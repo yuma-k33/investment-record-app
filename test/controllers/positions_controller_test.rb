@@ -134,7 +134,7 @@ class PositionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "p", text: "まだポジションが登録されていません。"
   end
 
-    test "should show own position" do
+  test "should show own position" do
     log_in
     position = positions(:one)
 
@@ -189,6 +189,128 @@ class PositionsControllerTest < ActionDispatch::IntegrationTest
     get position_path(positions(:one))
 
     assert_select "a[href=?]", positions_path, text: "取引履歴へ戻る"
+  end
+
+    test "should get edit for own position" do
+    log_in
+    position = positions(:one)
+
+    get edit_position_path(position)
+
+    assert_response :success
+    assert_select "h1", text: "ポジション編集"
+    assert_select "input[name='position[symbol]'][value='XAUUSD']"
+    assert_select "input[name='position[entry_date]'][value='2026-12-01']"
+    assert_select "input[name='position[price_currency]'][value='USD']"
+    assert_select "input[name='position[quantity_unit]'][value='lot']"
+    assert_select "select[name='position[asset_type]'] option[value='commodity'][selected]"
+    assert_select "select[name='position[side]'] option[value='long'][selected]"
+    assert_select "input[type='submit'][value='更新する']"
+  end
+
+  test "should update own position with valid params" do
+    log_in
+    position = positions(:one)
+
+    assert_no_difference("Position.count") do
+      patch position_path(position), params: {
+        position: { quantity: "0.2", entry_price: "2700" }
+      }
+    end
+
+    assert_response :see_other
+    assert_redirected_to position_path(position)
+    assert_equal "ポジションを更新しました", flash[:notice]
+    assert_equal BigDecimal("0.2"), position.reload.quantity
+    assert_equal BigDecimal("2700"), position.entry_price
+  end
+
+  test "should not update position with invalid params" do
+    log_in
+    position = positions(:one)
+    original_quantity = position.quantity
+
+    patch position_path(position), params: {
+      position: { quantity: 0 }
+    }
+
+    assert_response 422
+    assert_select "h1", text: "ポジション編集"
+    assert_select "li", text: "数量は0より大きい値を入力してください"
+    assert_equal original_quantity, position.reload.quantity
+  end
+
+  test "should not edit other user's position" do
+    log_in
+
+    get edit_position_path(positions(:two))
+
+    assert_response :not_found
+  end
+
+  test "should not update other user's position" do
+    log_in
+    position = positions(:two)
+    original_quantity = position.quantity
+
+    patch position_path(position), params: {
+      position: { quantity: "5" }
+    }
+
+    assert_response :not_found
+    assert_equal original_quantity, position.reload.quantity
+  end
+
+  test "should redirect edit when not logged in" do
+    get edit_position_path(positions(:one))
+
+    assert_redirected_to login_path
+  end
+
+  test "should not update position when not logged in" do
+    position = positions(:one)
+    original_quantity = position.quantity
+
+    patch position_path(position), params: {
+      position: { quantity: "5" }
+    }
+
+    assert_redirected_to login_path
+    assert_equal original_quantity, position.reload.quantity
+  end
+
+  test "should ignore submitted user id when updating" do
+    log_in
+    position = positions(:one)
+
+    patch position_path(position), params: {
+      position: {
+        quantity: "0.3",
+        user_id: users(:two).id
+      }
+    }
+
+    assert_redirected_to position_path(position)
+    assert_equal @user.id, position.reload.user_id
+    assert_equal BigDecimal("0.3"), position.quantity
+  end
+
+  test "should display link to edit position" do
+    log_in
+    position = positions(:one)
+
+    get position_path(position)
+
+    assert_select "a[href=?]", edit_position_path(position), text: "編集する"
+  end
+
+  test "should display link back to position details" do
+    log_in
+    position = positions(:one)
+
+    get edit_position_path(position)
+
+    assert_select "a[href=?]", position_path(position), text: "ポジション詳細に戻る"
   end
 
   private
