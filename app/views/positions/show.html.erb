@@ -1,0 +1,49 @@
+<div class="max-w-2xl mx-auto px-6 py-10">
+  <h1 class="text-2xl font-bold text-center mb-8">ポジション詳細</h1>
+
+  <div class="border border-gray-200 rounded-lg p-6">
+    <h2 class="text-xl font-bold mb-6"><%= @position.symbol %></h2>
+
+    <dl class="divide-y divide-gray-200">
+      <div class="flex justify-between py-4">
+        <dt class="text-gray-600">投資対象</dt>
+        <dd><%= t("enums.position.asset_type.#{@position.asset_type}") %></dd>
+      </div>
+
+      <div class="flex justify-between py-4">
+        <dt class="text-gray-600">売買方向</dt>
+        <dd><%= @position.side.capitalize %></dd>
+      </div>
+
+      <div class="flex justify-between py-4">
+        <dt class="text-gray-600">取引開始日</dt>
+        <dd><%= @position.entry_date.strftime("%Y/%m/%d") %></dd>
+      </div>
+
+      <div class="flex justify-between py-4">
+        <dt class="text-gray-600">取得価格</dt>
+        <dd><%= number_with_delimiter(@position.entry_price.to_s("F")) %></dd>
+      </div>
+
+      <div class="flex justify-between py-4">
+        <dt class="text-gray-600">価格通貨</dt>
+        <dd><%= @position.price_currency %></dd>
+      </div>
+
+      <div class="flex justify-between py-4">
+        <dt class="text-gray-600">数量</dt>
+        <dd><%= number_with_delimiter(@position.quantity.to_s("F")) %></dd>
+      </div>
+
+      <div class="flex justify-between py-4">
+        <dt class="text-gray-600">数量単位</dt>
+        <dd><%= @position.quantity_unit %></dd>
+      </div>
+    </dl>
+  </div>
+
+  <div class="mt-6">
+    <%= link_to "取引履歴へ戻る", positions_path,
+        class: "inline-block border border-gray-300 rounded-lg px-4 py-2 hover:bg-gray-100" %>
+  </div>
+</div>
