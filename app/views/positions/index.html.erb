@@ -26,7 +26,10 @@
         <tbody>
           <% @positions.each do |position| %>
             <tr class="border-b border-gray-200 hover:bg-gray-50">
-              <td class="p-3 font-medium"><%= position.symbol %></td>
+              <td class="p-3 font-medium">
+                <%= link_to position.symbol, position_path(position),
+                    class: "text-blue-600 hover:underline" %>
+              </td>
               <td class="p-3"><%= t("enums.position.asset_type.#{position.asset_type}") %></td>
               <td class="p-3"><%= position.side.capitalize %></td>
               <td class="p-3"><%= position.entry_date.strftime("%Y/%m/%d") %></td>

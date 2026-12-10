@@ -89,7 +89,7 @@ class PositionsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to calendar_path
   end
 
-    test "should get index when logged in" do
+  test "should get index when logged in" do
     log_in
 
     get positions_path
@@ -132,6 +132,63 @@ class PositionsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "p", text: "まだポジションが登録されていません。"
+  end
+
+    test "should show own position" do
+    log_in
+    position = positions(:one)
+
+    get position_path(position)
+
+    assert_response :success
+    assert_select "h1", text: "ポジション詳細"
+    assert_select "h2", text: "XAUUSD"
+    assert_select "dd", text: "コモディティ"
+    assert_select "dd", text: "Long"
+    assert_select "dd", text: "2026/12/01"
+    assert_select "dd", text: "2,650.5"
+    assert_select "dd", text: "USD"
+    assert_select "dd", text: "0.1"
+    assert_select "dd", text: "lot"
+  end
+
+  test "should not show other user's position" do
+    log_in
+
+    get position_path(positions(:two))
+
+    assert_response :not_found
+  end
+
+  test "should redirect show when not logged in" do
+    get position_path(positions(:one))
+
+    assert_redirected_to login_path
+  end
+
+  test "should not show nonexistent position" do
+    log_in
+
+    get position_path(Position.maximum(:id) + 1)
+
+    assert_response :not_found
+  end
+
+  test "should display links to position details" do
+    log_in
+
+    get positions_path
+
+    assert_select "a[href=?]", position_path(positions(:one)), text: "XAUUSD"
+    assert_select "a[href=?]", position_path(positions(:three)), text: "BTCUSD"
+  end
+
+  test "should display link back to positions index" do
+    log_in
+
+    get position_path(positions(:one))
+
+    assert_select "a[href=?]", positions_path, text: "取引履歴へ戻る"
   end
 
   private

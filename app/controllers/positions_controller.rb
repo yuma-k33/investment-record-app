@@ -5,6 +5,10 @@ class PositionsController < ApplicationController
     @positions = current_user.positions.order(entry_date: :desc, id: :desc)
   end
 
+  def show
+    @position = current_user.positions.find(params[:id])
+  end
+
   def new
     @position = current_user.positions.build
   end
