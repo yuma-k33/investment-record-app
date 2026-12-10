@@ -23,6 +23,20 @@ class PositionsController < ApplicationController
     end
   end
 
+  def edit
+    @position = current_user.positions.find(params[:id])
+  end
+
+  def update
+    @position = current_user.positions.find(params[:id])
+
+    if @position.update(position_params)
+      redirect_to position_path(@position), notice: "ポジションを更新しました", status: :see_other
+    else
+      render :edit, status: :unprocessable_entity
+    end
+  end
+
   private
 
   def position_params

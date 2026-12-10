@@ -1,0 +1,81 @@
+<% if position.errors.any? %>
+  <div class="bg-red-100 text-red-700 p-4 rounded mb-6">
+    <ul class="list-disc pl-5">
+      <% position.errors.full_messages.each do |message| %>
+        <li><%= message %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>
+
+<%= form_with model: position, class: "space-y-5" do |f| %>
+
+  <div>
+    <%= f.label :asset_type, "投資対象", class: "block mb-2" %>
+    <%= f.select :asset_type,
+        [["株式", "stock"],
+         ["FX", "fx"],
+         ["仮想通貨", "crypto"],
+         ["コモディティ", "commodity"],
+         ["株価指数", "index"],
+         ["その他", "other"]],
+        { include_blank: "選択してください" },
+        class: "w-full border border-gray-300 rounded p-3" %>
+  </div>
+
+  <div>
+    <%= f.label :symbol, "銘柄", class: "block mb-2" %>
+    <%= f.text_field :symbol,
+        placeholder: "例：USDJPY、BTCUSD、XAUUSD",
+        class: "w-full border border-gray-300 rounded p-3" %>
+  </div>
+
+  <div>
+    <%= f.label :side, "売買方向", class: "block mb-2" %>
+    <%= f.select :side,
+        [["Long（買い）", "long"],
+         ["Short（売り）", "short"]],
+        { include_blank: "選択してください" },
+        class: "w-full border border-gray-300 rounded p-3" %>
+  </div>
+
+  <div>
+    <%= f.label :entry_date, "取引開始日", class: "block mb-2" %>
+    <%= f.date_field :entry_date,
+        class: "w-full border border-gray-300 rounded p-3" %>
+  </div>
+
+  <div>
+    <%= f.label :entry_price, "取得価格", class: "block mb-2" %>
+    <%= f.number_field :entry_price,
+        step: "any",
+        placeholder: "例：150.25",
+        class: "w-full border border-gray-300 rounded p-3" %>
+  </div>
+
+  <div>
+    <%= f.label :price_currency, "価格通貨", class: "block mb-2" %>
+    <%= f.text_field :price_currency,
+        placeholder: "例：JPY、USD",
+        class: "w-full border border-gray-300 rounded p-3" %>
+  </div>
+
+  <div>
+    <%= f.label :quantity, "数量", class: "block mb-2" %>
+    <%= f.number_field :quantity,
+        step: "any",
+        placeholder: "例：0.1",
+        class: "w-full border border-gray-300 rounded p-3" %>
+  </div>
+
+  <div>
+    <%= f.label :quantity_unit, "数量単位", class: "block mb-2" %>
+    <%= f.text_field :quantity_unit,
+        placeholder: "例：株、lot、BTC",
+        class: "w-full border border-gray-300 rounded p-3" %>
+  </div>
+
+  <%= f.submit submit_label,
+      class: "w-full bg-blue-600 hover:bg-blue-700 text-white font-bold rounded p-3 cursor-pointer" %>
+
+<% end %>
