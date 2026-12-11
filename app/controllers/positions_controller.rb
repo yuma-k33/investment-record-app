@@ -37,20 +37,6 @@ class PositionsController < ApplicationController
     end
   end
 
-  def confirm_delete
-    @position = current_user.positions.find(params[:id])
-  end
-
-  def destroy
-    @position = current_user.positions.find(params[:id])
-
-    if @position.destroy
-      redirect_to positions_path, notice: "ポジションを削除しました", status: :see_other
-    else
-      redirect_to position_path(@position), alert: "ポジションを削除できませんでした", status: :see_other
-    end
-  end
-
   private
 
   def position_params
