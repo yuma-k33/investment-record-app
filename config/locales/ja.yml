@@ -1,8 +1,10 @@
+
 ja:
   activerecord:
     models:
       user: ユーザー
       position: ポジション
+      settlement: 決済
     attributes:
       user:
         name: ユーザー名
@@ -18,6 +20,12 @@ ja:
         price_currency: 価格通貨
         quantity: 数量
         quantity_unit: 数量単位
+      settlement:
+        position: ポジション
+        settlement_date: 決済日
+        settlement_price: 決済価格
+        quantity: 決済数量
+        profit_loss: 決済損益
   errors:
     format: "%{attribute}%{message}"
     messages:

@@ -1,5 +1,6 @@
 class Position < ApplicationRecord
   belongs_to :user
+  has_many :settlements, dependent: :destroy
 
   enum :asset_type, {
     stock: 0,

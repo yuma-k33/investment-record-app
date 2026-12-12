@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_085110) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_095056) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -29,6 +29,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_085110) do
     t.index ["user_id"], name: "index_positions_on_user_id"
   end
 
+  create_table "settlements", force: :cascade do |t|
+    t.bigint "position_id", null: false
+    t.date "settlement_date", null: false
+    t.decimal "settlement_price", precision: 24, scale: 12, null: false
+    t.decimal "quantity", precision: 24, scale: 12, null: false
+    t.decimal "profit_loss", precision: 15, scale: 2, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["position_id"], name: "index_settlements_on_position_id"
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "name", null: false
     t.string "email", null: false
@@ -39,4 +50,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_085110) do
   end
 
   add_foreign_key "positions", "users"
+  add_foreign_key "settlements", "positions"
 end
