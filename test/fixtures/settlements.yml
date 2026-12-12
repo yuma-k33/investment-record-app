@@ -1,0 +1,23 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+
+one:
+  position: one
+  settlement_date: 2026-12-03
+  settlement_price: 2700.50
+  quantity: 0.03
+  profit_loss: 5000.00
+
+two:
+  position: one
+  settlement_date: 2026-12-05
+  settlement_price: 2630.50
+  quantity: 0.02
+  profit_loss: -2000.00
+
+three:
+  position: two
+  settlement_date: 2026-12-08
+  settlement_price: 150.25
+  quantity: 0.2
+  profit_loss: 0.00

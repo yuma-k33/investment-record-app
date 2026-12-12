@@ -326,6 +326,7 @@ class PositionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h2", text: "XAUUSD"
     assert_select "dd", text: "コモディティ"
     assert_select "dd", text: "Long"
+    assert_select "p", text: "このポジションに紐づく決済データもすべて削除されます。"
     assert_select "dd", text: "2026/12/01"
     assert Position.exists?(position.id)
   end
