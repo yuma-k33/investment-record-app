@@ -1,4 +1,3 @@
-
 ja:
   activerecord:
     models:
@@ -26,6 +25,20 @@ ja:
         settlement_price: 決済価格
         quantity: 決済数量
         profit_loss: 決済損益
+    errors:
+      models:
+        position:
+          attributes:
+            quantity:
+              below_settled_quantity: は決済済み数量以上にしてください
+            entry_date:
+              after_first_settlement: は最初の決済日以前にしてください
+        settlement:
+          attributes:
+            quantity:
+              exceeds_available_quantity: が決済可能な数量を超えています
+            settlement_date:
+              before_entry_date: は取引開始日以降の日付を入力してください
   errors:
     format: "%{attribute}%{message}"
     messages:

@@ -21,4 +21,37 @@ class Position < ApplicationRecord
   validates :quantity, presence: true,
                      numericality: { greater_than: 0, allow_blank: true }
   validates :quantity_unit, presence: true, length: { maximum: 20 }
+
+  validate :quantity_not_below_settled_quantity, on: :update
+  validate :entry_date_not_after_first_settlement, on: :update
+
+  def settled_quantity
+    settlements.sum(:quantity)
+  end
+
+  def remaining_quantity
+    quantity - settled_quantity
+  end
+
+  private
+
+  def quantity_not_below_settled_quantity
+    return if quantity.nil? || errors[:quantity].any?
+
+    if quantity < settled_quantity
+      errors.add(:quantity, :below_settled_quantity)
+    end
+  end
+
+  def entry_date_not_after_first_settlement
+    return if entry_date.nil?
+
+    first_settlement_date = settlements.minimum(:settlement_date)
+
+    return if first_settlement_date.nil?
+
+    if entry_date > first_settlement_date
+      errors.add(:entry_date, :after_first_settlement)
+    end
+  end
 end
