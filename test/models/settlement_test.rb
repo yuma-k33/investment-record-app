@@ -113,4 +113,175 @@ class SettlementTest < ActiveSupport::TestCase
     assert_includes @settlement.errors.full_messages,
                     "決済数量は0より大きい値を入力してください"
   end
+
+    test "残りの保有数量以内の決済を保存できる" do
+    settlement = positions(:one).settlements.build(
+      settlement_date: "2026-12-06",
+      settlement_price: 2700,
+      quantity: "0.03",
+      profit_loss: 3000
+    )
+
+    assert_difference "Settlement.count", 1 do
+      assert settlement.save
+    end
+  end
+
+  test "残りの保有数量と同じ数量の決済を保存できる" do
+    settlement = positions(:one).settlements.build(
+      settlement_date: "2026-12-06",
+      settlement_price: 2700,
+      quantity: "0.05",
+      profit_loss: 5000
+    )
+
+    assert_difference "Settlement.count", 1 do
+      assert settlement.save
+    end
+
+    assert_equal BigDecimal("0"), settlement.position.remaining_quantity
+  end
+
+  test "残りの保有数量を超える決済は保存できない" do
+    settlement = positions(:one).settlements.build(
+      settlement_date: "2026-12-06",
+      settlement_price: 2700,
+      quantity: "0.06",
+      profit_loss: 6000
+    )
+
+    assert_no_difference "Settlement.count" do
+      assert_not settlement.save
+    end
+
+    assert_includes settlement.errors.full_messages,
+                    "決済数量が決済可能な数量を超えています"
+  end
+
+  test "複数回の分割決済を保存できる" do
+    position = positions(:one)
+
+    assert_difference "Settlement.count", 2 do
+      position.settlements.create!(
+        settlement_date: "2026-12-06",
+        settlement_price: 2700,
+        quantity: "0.02",
+        profit_loss: 2000
+      )
+
+      position.settlements.create!(
+        settlement_date: "2026-12-07",
+        settlement_price: 2750,
+        quantity: "0.03",
+        profit_loss: 3000
+      )
+    end
+
+    assert_equal 4, position.settlements.count
+    assert_equal BigDecimal("0.10"), position.settled_quantity
+    assert_equal BigDecimal("0"), position.remaining_quantity
+  end
+
+    test "取引開始日より前の決済は保存できない" do
+    settlement = positions(:one).settlements.build(
+      settlement_date: "2026-11-30",
+      settlement_price: 2700,
+      quantity: "0.01",
+      profit_loss: 1000
+    )
+
+    assert_no_difference "Settlement.count" do
+      assert_not settlement.save
+    end
+
+    assert_includes settlement.errors.full_messages,
+                    "決済日は取引開始日以降の日付を入力してください"
+  end
+
+  test "取引開始日と同日の決済を保存できる" do
+    settlement = positions(:one).settlements.build(
+      settlement_date: "2026-12-01",
+      settlement_price: 2700,
+      quantity: "0.01",
+      profit_loss: 1000
+    )
+
+    assert_difference "Settlement.count", 1 do
+      assert settlement.save
+    end
+  end
+
+  test "取引開始日より後の決済を保存できる" do
+    settlement = positions(:one).settlements.build(
+      settlement_date: "2026-12-02",
+      settlement_price: 2700,
+      quantity: "0.01",
+      profit_loss: 1000
+    )
+
+    assert_difference "Settlement.count", 1 do
+      assert settlement.save
+    end
+  end
+
+  test "決済数量を変更せずに更新できる" do
+    assert @settlement.update(profit_loss: 6000)
+
+    assert_equal BigDecimal("0.03"), @settlement.reload.quantity
+    assert_equal BigDecimal("6000"), @settlement.profit_loss
+  end
+
+  test "決済数量を減らすことができる" do
+    assert @settlement.update(quantity: "0.01")
+
+    assert_equal BigDecimal("0.01"), @settlement.reload.quantity
+    assert_equal BigDecimal("0.07"), @settlement.position.remaining_quantity
+  end
+
+  test "自身の決済数量を二重集計せずに更新できる" do
+    assert @settlement.update(quantity: "0.06")
+
+    assert_equal BigDecimal("0.06"), @settlement.reload.quantity
+    assert_equal BigDecimal("0.02"), @settlement.position.remaining_quantity
+  end
+
+  test "決済可能な最大数量まで更新できる" do
+    assert @settlement.update(quantity: "0.08")
+
+    assert_equal BigDecimal("0.08"), @settlement.reload.quantity
+    assert_equal BigDecimal("0"), @settlement.position.remaining_quantity
+  end
+
+  test "決済可能な数量を超える更新はできない" do
+    assert_not @settlement.update(quantity: "0.09")
+
+    assert_includes @settlement.errors.full_messages,
+                    "決済数量が決済可能な数量を超えています"
+
+    assert_equal BigDecimal("0.03"), @settlement.reload.quantity
+  end
+
+  test "取引開始日より前の決済日には更新できない" do
+    assert_not @settlement.update(settlement_date: "2026-11-30")
+
+    assert_includes @settlement.errors.full_messages,
+                    "決済日は取引開始日以降の日付を入力してください"
+
+    assert_equal Date.new(2026, 12, 3),
+                 @settlement.reload.settlement_date
+  end
+
+  test "取引開始日と同じ決済日に更新できる" do
+    assert @settlement.update(settlement_date: "2026-12-01")
+
+    assert_equal Date.new(2026, 12, 1),
+                 @settlement.reload.settlement_date
+  end
+
+  test "取引開始日より後の決済日に更新できる" do
+    assert @settlement.update(settlement_date: "2026-12-06")
+
+    assert_equal Date.new(2026, 12, 6),
+                 @settlement.reload.settlement_date
+  end
 end
