@@ -1,4 +1,10 @@
 ENV["RAILS_ENV"] ||= "test"
+
+if ENV["COVERAGE"] == "1"
+  require "simplecov"
+  SimpleCov.start "rails"
+end
+
 require_relative "../config/environment"
 require "rails/test_help"
 
