@@ -31,8 +31,18 @@
       </div>
 
       <div class="flex justify-between py-4">
-        <dt class="text-gray-600">数量</dt>
+        <dt class="text-gray-600">初期数量</dt>
         <dd><%= number_with_delimiter(@position.quantity.to_s("F")) %></dd>
+      </div>
+
+      <div class="flex justify-between py-4">
+        <dt class="text-gray-600">決済済み数量</dt>
+        <dd><%= number_with_delimiter(@position.settled_quantity.to_s("F")) %></dd>
+      </div>
+
+      <div class="flex justify-between py-4">
+        <dt class="text-gray-600">残りの保有数量</dt>
+        <dd><%= number_with_delimiter(@position.remaining_quantity.to_s("F")) %></dd>
       </div>
 
       <div class="flex justify-between py-4">
@@ -41,12 +51,70 @@
       </div>
     </dl>
   </div>
-    <% if @position.remaining_quantity.positive? %>
-     <div class="mt-6">
+
+  <div class="mt-8 border border-gray-200 rounded-lg p-6">
+    <h2 class="text-xl font-bold mb-4">決済履歴</h2>
+
+    <% if @settlements.any? %>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-gray-100">
+            <tr>
+              <th class="px-3 py-3 text-left">決済日</th>
+              <th class="px-3 py-3 text-right">決済価格</th>
+              <th class="px-3 py-3 text-right">決済数量</th>
+              <th class="px-3 py-3 text-right">決済損益</th>
+            </tr>
+          </thead>
+
+          <tbody class="divide-y divide-gray-200">
+            <% @settlements.each do |settlement| %>
+              <tr>
+                <td class="px-3 py-3 whitespace-nowrap">
+                  <%= settlement.settlement_date.strftime("%Y/%m/%d") %>
+                </td>
+
+                <td class="px-3 py-3 text-right whitespace-nowrap">
+                  <%= number_with_delimiter(settlement.settlement_price.to_s("F")) %>
+                  <%= @position.price_currency %>
+                </td>
+
+                <td class="px-3 py-3 text-right whitespace-nowrap">
+                  <%= number_with_delimiter(settlement.quantity.to_s("F")) %>
+                  <%= @position.quantity_unit %>
+                </td>
+
+                <td class="px-3 py-3 text-right whitespace-nowrap font-medium <%= profit_loss_color(settlement.profit_loss) %>">
+                  <%= number_with_delimiter(settlement.profit_loss.to_s("F")) %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <p class="text-gray-500 text-center py-6">
+        まだ決済履歴がありません
+      </p>
+    <% end %>
+
+    <% total_profit_loss = @position.total_profit_loss %>
+
+    <div class="mt-6 border-t border-gray-200 pt-4 flex justify-between items-center">
+      <span class="font-bold">確定損益の合計</span>
+      <span class="text-xl font-bold <%= profit_loss_color(total_profit_loss) %>">
+        <%= number_with_delimiter(total_profit_loss.to_s("F")) %>
+      </span>
+    </div>
+  </div>
+
+  <% if @position.remaining_quantity.positive? %>
+    <div class="mt-6">
       <%= link_to "決済を登録する", new_position_settlement_path(@position),
           class: "block text-center bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg px-4 py-3" %>
-     </div>
-    <% end %>
+    </div>
+  <% end %>
+
   <div class="mt-6 flex justify-between items-center">
     <%= link_to "取引履歴へ戻る", positions_path,
         class: "inline-block border border-gray-300 rounded-lg px-4 py-2 hover:bg-gray-100" %>

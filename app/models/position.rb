@@ -33,6 +33,10 @@ class Position < ApplicationRecord
     quantity - settled_quantity
   end
 
+  def total_profit_loss
+    settlements.sum(:profit_loss)
+  end
+
   private
 
   def quantity_not_below_settled_quantity

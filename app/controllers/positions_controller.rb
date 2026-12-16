@@ -7,6 +7,7 @@ class PositionsController < ApplicationController
 
   def show
     @position = current_user.positions.find(params[:id])
+    @settlements = @position.settlements.order(settlement_date: :asc, id: :asc)
   end
 
   def new
