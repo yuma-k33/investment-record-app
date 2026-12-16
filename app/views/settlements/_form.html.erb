@@ -1,0 +1,50 @@
+<% if settlement.errors.any? %>
+  <div class="bg-red-100 text-red-700 p-4 rounded mb-6">
+    <ul class="list-disc pl-5">
+      <% settlement.errors.full_messages.each do |message| %>
+        <li><%= message %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>
+
+<%= form_with model: [position, settlement], class: "space-y-5" do |f| %>
+
+  <div>
+    <%= f.label :settlement_date, "決済日", class: "block mb-2" %>
+    <%= f.date_field :settlement_date,
+        class: "w-full border border-gray-300 rounded p-3" %>
+  </div>
+
+  <div>
+    <%= f.label :settlement_price, "決済価格（#{position.price_currency}）", class: "block mb-2" %>
+    <%= f.number_field :settlement_price,
+        step: "any",
+        placeholder: "例：152.25",
+        class: "w-full border border-gray-300 rounded p-3" %>
+  </div>
+
+  <div>
+    <%= f.label :quantity, "決済数量（#{position.quantity_unit}）", class: "block mb-2" %>
+    <%= f.number_field :quantity,
+        step: "any",
+        placeholder: "例：0.1",
+        class: "w-full border border-gray-300 rounded p-3" %>
+  </div>
+
+  <div>
+    <%= f.label :profit_loss, "決済損益", class: "block mb-2" %>
+    <%= f.number_field :profit_loss,
+        step: "any",
+        placeholder: "例：10000、-5000",
+        class: "w-full border border-gray-300 rounded p-3" %>
+
+    <p class="text-sm text-gray-500 mt-2">
+      損失の場合はマイナスの数値を入力してください。
+    </p>
+  </div>
+
+  <%= f.submit submit_label,
+      class: "w-full bg-blue-600 hover:bg-blue-700 text-white font-bold rounded p-3 cursor-pointer" %>
+
+<% end %>
