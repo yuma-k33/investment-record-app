@@ -40,6 +40,27 @@ class PositionTest < ActiveSupport::TestCase
     assert_equal BigDecimal("0.05"), @position.settled_quantity
   end
 
+  test "確定損益の合計を正しく集計できる" do
+    assert_equal BigDecimal("3000"), @position.total_profit_loss
+  end
+
+  test "決済データがない場合の確定損益は0になる" do
+    position = positions(:three)
+
+    assert_equal BigDecimal("0"), position.total_profit_loss
+  end
+
+  test "確定損益の合計がマイナスの場合も正しく集計できる" do
+    @position.settlements.create!(
+      settlement_date: "2026-12-06",
+      settlement_price: 2600,
+      quantity: "0.02",
+      profit_loss: -5000
+    )
+
+    assert_equal BigDecimal("-2000"), @position.total_profit_loss
+  end
+
   test "残りの保有数量を正しく算出できる" do
     assert_equal BigDecimal("0.05"), @position.remaining_quantity
   end

@@ -152,6 +152,113 @@ class PositionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "dd", text: "lot"
   end
 
+  test "should display settlement history on position details" do
+    log_in
+    position = positions(:one)
+
+    get position_path(position)
+
+    assert_response :success
+    assert_select "h2", text: "決済履歴"
+
+    assert_select "tbody tr", count: 2 do |rows|
+      assert_select rows[0], "td", text: "2026/12/03"
+      assert_select rows[0], "td", text: "2,700.5 USD"
+      assert_select rows[0], "td", text: "0.03 lot"
+      assert_select rows[0], "td", text: "5,000.0"
+
+      assert_select rows[1], "td", text: "2026/12/05"
+      assert_select rows[1], "td", text: "2,630.5 USD"
+      assert_select rows[1], "td", text: "0.02 lot"
+      assert_select rows[1], "td", text: "-2,000.0"
+    end
+  end
+
+  test "should display settlement profit loss with appropriate colors" do
+    log_in
+    position = positions(:one)
+
+    get position_path(position)
+
+    assert_response :success
+    assert_select "td.text-green-600", text: "5,000.0"
+    assert_select "td.text-red-600", text: "-2,000.0"
+  end
+
+  test "should display negative total profit loss in red" do
+    log_in
+    position = positions(:one)
+
+    position.settlements.create!(
+      settlement_date: "2026-12-06",
+      settlement_price: 2600,
+      quantity: "0.02",
+      profit_loss: -5000
+    )
+
+    get position_path(position)
+
+    assert_response :success
+    assert_select "span.text-red-600", text: "-2,000.0"
+  end
+
+  test "should hide settlement registration link when fully settled" do
+    log_in
+    position = positions(:one)
+
+    position.settlements.create!(
+      settlement_date: "2026-12-06",
+      settlement_price: 2700,
+      quantity: "0.05",
+      profit_loss: 5000
+    )
+
+    get position_path(position)
+
+    assert_response :success
+    assert_select "dd", text: "0.0"
+    assert_select "a[href=?]",
+                  new_position_settlement_path(position),
+                  count: 0
+  end
+
+  test "should display settled and remaining quantities" do
+    log_in
+    position = positions(:one)
+
+    get position_path(position)
+
+    assert_response :success
+    assert_select "dt", text: "初期数量"
+    assert_select "dt", text: "決済済み数量"
+    assert_select "dt", text: "残りの保有数量"
+    assert_select "dd", text: "0.1", count: 1
+    assert_select "dd", text: "0.05", count: 2
+  end
+
+  test "should display total profit loss" do
+    log_in
+    position = positions(:one)
+
+    get position_path(position)
+
+    assert_response :success
+    assert_select "span", text: "確定損益の合計"
+    assert_select "span.text-green-600", text: "3,000.0"
+  end
+
+  test "should display message when no settlements exist" do
+    log_in
+    position = positions(:three)
+
+    get position_path(position)
+
+    assert_response :success
+    assert_select "p", text: "まだ決済履歴がありません"
+    assert_select "tbody tr", count: 0
+    assert_select "span.text-gray-600", text: "0.0"
+  end
+
   test "should not show other user's position" do
     log_in
 
