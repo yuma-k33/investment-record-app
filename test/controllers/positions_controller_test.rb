@@ -507,6 +507,63 @@ class PositionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", position_path(position), text: "キャンセル"
   end
 
+  test "should display edit links for settlements" do
+    log_in
+    position = positions(:one)
+
+    get position_path(position)
+
+    assert_response :success
+
+    position.settlements.each do |settlement|
+      assert_select "a[href=?]",
+                    edit_position_settlement_path(position, settlement),
+                    text: "編集"
+    end
+  end
+
+  test "should display settlement edit links when fully settled" do
+    log_in
+    position = positions(:one)
+
+    settlements(:one).update!(quantity: "0.08")
+
+    get position_path(position)
+
+    assert_response :success
+    assert_equal BigDecimal("0"), position.remaining_quantity
+
+    assert_select "a[href=?]",
+                  new_position_settlement_path(position),
+                  count: 0
+
+    position.settlements.each do |settlement|
+      assert_select "a[href=?]",
+                    edit_position_settlement_path(position, settlement),
+                    text: "編集"
+    end
+  end
+
+  test "should display settlement registration link after reducing settled quantity" do
+    log_in
+    position = positions(:one)
+    settlement = settlements(:one)
+
+    settlement.update!(quantity: "0.08")
+
+    patch position_settlement_path(position, settlement), params: {
+      settlement: { quantity: "0.04" }
+    }
+
+    assert_redirected_to position_path(position)
+    assert_equal BigDecimal("0.04"), position.reload.remaining_quantity
+
+    follow_redirect!
+
+    assert_select "a[href=?]",
+                  new_position_settlement_path(position)
+  end
+
   private
 
   def log_in

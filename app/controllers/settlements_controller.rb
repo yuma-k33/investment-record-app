@@ -1,6 +1,7 @@
 class SettlementsController < ApplicationController
   before_action :require_login
   before_action :set_position
+  before_action :set_settlement, only: [ :edit, :update ]
 
   def new
     @settlement = @position.settlements.build
@@ -16,10 +17,25 @@ class SettlementsController < ApplicationController
     end
   end
 
+  def edit
+  end
+
+  def update
+    if @settlement.update(settlement_params)
+      redirect_to position_path(@position), notice: "決済を更新しました", status: :see_other
+    else
+      render :edit, status: :unprocessable_entity
+    end
+  end
+
   private
 
   def set_position
     @position = current_user.positions.find(params[:position_id])
+  end
+
+  def set_settlement
+    @settlement = @position.settlements.find(params[:id])
   end
 
   def settlement_params
