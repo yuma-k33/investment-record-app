@@ -1,0 +1,44 @@
+<div class="max-w-lg mx-auto px-4 py-10">
+  <h1 class="text-2xl font-bold text-center mb-8">
+    決済編集
+  </h1>
+
+  <div class="border border-gray-200 rounded-lg p-4 mb-6">
+    <h2 class="text-xl font-bold mb-4">
+      <%= @position.symbol %>
+    </h2>
+
+    <dl class="space-y-3">
+      <div class="flex justify-between">
+        <dt class="text-gray-600">取引開始日</dt>
+        <dd><%= @position.entry_date.strftime("%Y/%m/%d") %></dd>
+      </div>
+
+      <div class="flex justify-between">
+        <dt class="text-gray-600">取得価格</dt>
+        <dd>
+          <%= number_with_delimiter(@position.entry_price.to_s("F")) %>
+          <%= @position.price_currency %>
+        </dd>
+      </div>
+
+      <div class="flex justify-between">
+        <dt class="text-gray-600">編集可能な最大数量</dt>
+        <dd class="font-bold">
+          <%= number_with_delimiter((@position.remaining_quantity + @settlement.quantity_in_database).to_s("F")) %>
+          <%= @position.quantity_unit %>
+        </dd>
+      </div>
+    </dl>
+  </div>
+
+  <%= render "form",
+      position: @position,
+      settlement: @settlement,
+      submit_label: "更新する" %>
+
+  <div class="text-center mt-6">
+    <%= link_to "ポジション詳細に戻る", position_path(@position),
+        class: "text-blue-600 hover:underline" %>
+  </div>
+</div>

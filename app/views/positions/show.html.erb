@@ -64,6 +64,7 @@
               <th class="px-3 py-3 text-right">決済価格</th>
               <th class="px-3 py-3 text-right">決済数量</th>
               <th class="px-3 py-3 text-right">決済損益</th>
+              <th class="px-3 py-3 text-center">操作</th>
             </tr>
           </thead>
 
@@ -86,6 +87,11 @@
 
                 <td class="px-3 py-3 text-right whitespace-nowrap font-medium <%= profit_loss_color(settlement.profit_loss) %>">
                   <%= number_with_delimiter(settlement.profit_loss.to_s("F")) %>
+                </td>
+
+                <td class="px-3 py-3 text-center whitespace-nowrap">
+                  <%= link_to "編集", edit_position_settlement_path(@position, settlement),
+                      class: "inline-block bg-blue-600 hover:bg-blue-700 text-white rounded px-3 py-1" %>
                 </td>
               </tr>
             <% end %>

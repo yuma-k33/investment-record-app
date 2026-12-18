@@ -4,6 +4,7 @@ class SettlementsControllerTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
     @position = positions(:one)
+    @settlement = settlements(:one)
 
     @valid_params = {
       settlement_date: "2026-12-10",
@@ -187,6 +188,205 @@ class SettlementsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_redirected_to position_path(@position)
+  end
+
+  test "should get edit for own settlement" do
+    log_in
+
+    get edit_position_settlement_path(@position, @settlement)
+
+    assert_response :success
+    assert_select "h1", text: "決済編集"
+    assert_select "h2", text: "XAUUSD"
+    assert_select "input[name='settlement[settlement_date]'][value='2026-12-03']"
+    assert_select "input[name='settlement[settlement_price]'][value='2700.5']"
+    assert_select "input[name='settlement[quantity]'][value='0.03']"
+    assert_select "input[name='settlement[profit_loss]'][value='5000.0']"
+    assert_select "input[type='submit'][value='更新する']"
+    assert_select "dd", text: "0.08 lot"
+  end
+
+  test "should update own settlement" do
+    log_in
+
+    assert_no_difference "Settlement.count" do
+      patch position_settlement_path(@position, @settlement), params: {
+        settlement: {
+          settlement_date: "2026-12-04",
+          settlement_price: "2800.50",
+          quantity: "0.04",
+          profit_loss: "8000"
+        }
+      }
+    end
+
+    assert_redirected_to position_path(@position)
+    assert_equal "決済を更新しました", flash[:notice]
+
+    @settlement.reload
+
+    assert_equal Date.new(2026, 12, 4), @settlement.settlement_date
+    assert_equal BigDecimal("2800.50"), @settlement.settlement_price
+    assert_equal BigDecimal("0.04"), @settlement.quantity
+    assert_equal BigDecimal("8000"), @settlement.profit_loss
+
+    assert_equal BigDecimal("0.06"), @position.settled_quantity
+    assert_equal BigDecimal("0.04"), @position.remaining_quantity
+    assert_equal BigDecimal("6000"), @position.total_profit_loss
+  end
+
+  test "should not update settlement beyond available quantity" do
+    log_in
+
+    original_attributes = @settlement.attributes
+
+    patch position_settlement_path(@position, @settlement), params: {
+      settlement: {
+        settlement_date: "2026-12-04",
+        settlement_price: "2800.50",
+        quantity: "0.09",
+        profit_loss: "8000"
+      }
+    }
+
+    assert_response :unprocessable_entity
+    assert_select "h1", text: "決済編集"
+    assert_select "li", text: "決済数量が決済可能な数量を超えています"
+    assert_select "dd", text: "0.08 lot"
+    assert_select "input[name='settlement[quantity]'][value='0.09']"
+
+    assert_equal original_attributes, @settlement.reload.attributes
+  end
+
+  test "should not update settlement before entry date" do
+    log_in
+
+    original_attributes = @settlement.attributes
+
+    patch position_settlement_path(@position, @settlement), params: {
+      settlement: {
+        settlement_date: "2026-11-30",
+        settlement_price: "2800.50",
+        quantity: "0.04",
+        profit_loss: "8000"
+      }
+    }
+
+    assert_response :unprocessable_entity
+    assert_select "h1", text: "決済編集"
+    assert_select "li", text: /取引開始日/
+    assert_select "input[name='settlement[settlement_date]'][value='2026-11-30']"
+
+    assert_equal original_attributes, @settlement.reload.attributes
+  end
+
+  test "should not update settlement with blank params" do
+    log_in
+
+    original_attributes = @settlement.attributes
+
+    patch position_settlement_path(@position, @settlement), params: {
+      settlement: {
+        settlement_date: "",
+        settlement_price: "",
+        quantity: "",
+        profit_loss: ""
+      }
+    }
+
+    assert_response :unprocessable_entity
+    assert_select "h1", text: "決済編集"
+    assert_select "dd", text: "0.08 lot"
+
+    assert_equal original_attributes, @settlement.reload.attributes
+  end
+
+  test "should not edit other user's settlement" do
+    log_in
+
+    other_position = positions(:two)
+    other_settlement = settlements(:three)
+
+    get edit_position_settlement_path(other_position, other_settlement)
+
+    assert_response :not_found
+  end
+
+  test "should not update other user's settlement" do
+    log_in
+
+    other_position = positions(:two)
+    other_settlement = settlements(:three)
+    original_attributes = other_settlement.attributes
+
+    patch position_settlement_path(other_position, other_settlement), params: {
+      settlement: { profit_loss: "99999" }
+    }
+
+    assert_response :not_found
+    assert_equal original_attributes, other_settlement.reload.attributes
+  end
+
+  test "should not edit settlement belonging to another position" do
+    log_in
+
+    another_position = positions(:three)
+
+    get edit_position_settlement_path(another_position, @settlement)
+
+    assert_response :not_found
+  end
+
+  test "should not update settlement belonging to another position" do
+    log_in
+
+    another_position = positions(:three)
+    original_attributes = @settlement.attributes
+
+    patch position_settlement_path(another_position, @settlement), params: {
+      settlement: { profit_loss: "99999" }
+    }
+
+    assert_response :not_found
+    assert_equal original_attributes, @settlement.reload.attributes
+  end
+
+  test "should redirect edit when not logged in" do
+    get edit_position_settlement_path(@position, @settlement)
+
+    assert_redirected_to login_path
+  end
+
+  test "should not update settlement when not logged in" do
+    original_attributes = @settlement.attributes
+
+    patch position_settlement_path(@position, @settlement), params: {
+      settlement: { profit_loss: "99999" }
+    }
+
+    assert_redirected_to login_path
+    assert_equal original_attributes, @settlement.reload.attributes
+  end
+
+  test "should ignore submitted position id when updating" do
+    log_in
+
+    other_position = positions(:two)
+
+    patch position_settlement_path(@position, @settlement), params: {
+      settlement: {
+        profit_loss: "8000",
+        position_id: other_position.id
+      }
+    }
+
+    assert_response :see_other
+    assert_redirected_to position_path(@position)
+
+    @settlement.reload
+
+    assert_equal @position.id, @settlement.position_id
+    assert_equal BigDecimal("8000"), @settlement.profit_loss
   end
 
   private
