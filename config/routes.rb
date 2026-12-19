@@ -16,7 +16,7 @@ Rails.application.routes.draw do
       get :confirm_delete
     end
 
-    resources :settlements, only: [ :new, :create, :edit, :update ]
+    resources :settlements, only: [ :new, :create, :edit, :update, :destroy ]
   end
   # Render dynamic PWA files from app/views/pwa/* (remember to link manifest in application.html.erb)
   # get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
