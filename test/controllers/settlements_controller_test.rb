@@ -389,6 +389,88 @@ class SettlementsControllerTest < ActionDispatch::IntegrationTest
     assert_equal BigDecimal("8000"), @settlement.profit_loss
   end
 
+  test "should destroy own settlement" do
+    log_in
+
+    assert_no_difference("Position.count") do
+      assert_difference("Settlement.count", -1) do
+        delete position_settlement_path(@position, @settlement)
+    end
+  end
+
+    assert_response :see_other
+    assert_redirected_to position_path(@position)
+    assert_equal "決済を削除しました", flash[:notice]
+
+    assert_not Settlement.exists?(@settlement.id)
+    assert Settlement.exists?(settlements(:two).id)
+    assert Position.exists?(@position.id)
+
+    assert_equal BigDecimal("0.02"), @position.reload.settled_quantity
+    assert_equal BigDecimal("0.08"), @position.remaining_quantity
+    assert_equal BigDecimal("-2000"), @position.total_profit_loss
+  end
+
+  test "should destroy last settlement without destroying position" do
+    log_in
+
+    settlements(:two).destroy!
+
+    assert_no_difference("Position.count") do
+      assert_difference("Settlement.count", -1) do
+        delete position_settlement_path(@position, @settlement)
+      end
+    end
+
+    assert_redirected_to position_path(@position)
+    assert Position.exists?(@position.id)
+    assert_equal 0, @position.reload.settlements.count
+    assert_equal BigDecimal("0"), @position.settled_quantity
+    assert_equal BigDecimal("0.1"), @position.remaining_quantity
+    assert_equal BigDecimal("0"), @position.total_profit_loss
+
+    follow_redirect!
+
+    assert_select "p", text: "まだ決済履歴がありません"
+    assert_select "span.text-gray-600", text: "0.0"
+  end
+
+  test "should not destroy other user's settlement" do
+    log_in
+
+    other_position = positions(:two)
+    other_settlement = settlements(:three)
+
+    assert_no_difference("Settlement.count") do
+      delete position_settlement_path(other_position, other_settlement)
+    end
+
+    assert_response :not_found
+    assert Settlement.exists?(other_settlement.id)
+  end
+
+  test "should not destroy settlement belonging to another position" do
+    log_in
+
+    another_position = positions(:three)
+
+    assert_no_difference("Settlement.count") do
+      delete position_settlement_path(another_position, @settlement)
+    end
+
+    assert_response :not_found
+    assert Settlement.exists?(@settlement.id)
+  end
+
+  test "should not destroy settlement when not logged in" do
+    assert_no_difference("Settlement.count") do
+      delete position_settlement_path(@position, @settlement)
+    end
+
+    assert_redirected_to login_path
+    assert Settlement.exists?(@settlement.id)
+  end
+
   private
 
   def log_in

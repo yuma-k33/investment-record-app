@@ -564,6 +564,68 @@ class PositionsControllerTest < ActionDispatch::IntegrationTest
                   new_position_settlement_path(position)
   end
 
+  test "should display delete links for settlements" do
+    log_in
+    position = positions(:one)
+
+    get position_path(position)
+
+    assert_response :success
+
+    position.settlements.each do |settlement|
+      assert_select "a[href=?][data-turbo-method='delete'][data-turbo-confirm=?]",
+                    position_settlement_path(position, settlement),
+                    "この決済情報を削除しますか？",
+                    text: "削除"
+    end
+  end
+
+  test "should display settlement delete links when fully settled" do
+    log_in
+    position = positions(:one)
+
+    settlements(:one).update!(quantity: "0.08")
+
+    get position_path(position)
+
+    assert_response :success
+    assert_equal BigDecimal("0"), position.remaining_quantity
+
+    assert_select "a[href=?]",
+                  new_position_settlement_path(position),
+                  count: 0
+
+    position.settlements.each do |settlement|
+      assert_select "a[href=?][data-turbo-method='delete']",
+                    position_settlement_path(position, settlement),
+                    text: "削除"
+    end
+  end
+
+  test "should display settlement registration link after destroying settlement" do
+    log_in
+    position = positions(:one)
+    settlement = settlements(:one)
+
+    settlement.update!(quantity: "0.08")
+
+    assert_equal BigDecimal("0"), position.remaining_quantity
+
+    delete position_settlement_path(position, settlement)
+
+    assert_redirected_to position_path(position)
+    assert_equal BigDecimal("0.08"), position.reload.remaining_quantity
+
+    follow_redirect!
+
+    assert_select "a[href=?]",
+                  new_position_settlement_path(position),
+                  text: "決済を登録する"
+
+    assert_select "tbody tr", count: 1
+    assert_select "span.text-red-600", text: "-2,000.0"
+  end
+
   private
 
   def log_in
