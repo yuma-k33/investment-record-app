@@ -2,12 +2,15 @@ class PositionsController < ApplicationController
   before_action :require_login
 
   def index
-    @positions = current_user.positions.order(entry_date: :desc, id: :desc)
+    @positions = current_user.positions.order(entry_date: :desc, id: :desc).load
   end
 
   def show
     @position = current_user.positions.find(params[:id])
-    @settlements = @position.settlements.order(settlement_date: :asc, id: :asc)
+    @settlements = @position.settlements.order(settlement_date: :asc, id: :asc).load
+    @settled_quantity = @settlements.sum(BigDecimal("0"), &:quantity)
+    @remaining_quantity = @position.quantity - @settled_quantity
+    @total_profit_loss = @settlements.sum(BigDecimal("0"), &:profit_loss)
   end
 
   def new
