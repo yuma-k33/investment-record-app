@@ -5,7 +5,9 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     options.add_argument("--no-sandbox")
     options.add_argument("--disable-dev-shm-usage")
 
-    if File.exist?("/usr/bin/chromium")
+    if ENV["CHROME_BIN"].present?
+      options.binary = ENV["CHROME_BIN"]
+    elsif File.exist?("/usr/bin/chromium")
       options.binary = "/usr/bin/chromium"
     end
   end
