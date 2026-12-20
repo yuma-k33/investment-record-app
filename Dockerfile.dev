@@ -22,7 +22,8 @@ RUN curl -fsSL https://dl.yarnpkg.com/debian/pubkey.gpg | \
 RUN echo "deb [signed-by=/etc/apt/keyrings/yarn.gpg] https://dl.yarnpkg.com/debian/ stable main" > /etc/apt/sources.list.d/yarn.list
 
 RUN apt-get update -qq && \
-    apt-get install -y build-essential libpq-dev nodejs yarn vim
+    apt-get install -y build-essential libpq-dev nodejs yarn vim \
+    chromium chromium-driver
 
 RUN mkdir /myapp
 WORKDIR /myapp    
