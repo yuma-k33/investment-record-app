@@ -1,0 +1,166 @@
+<% content_for :title, "プライバシーポリシー | Investment Record App" %>
+
+<div class="max-w-4xl mx-auto px-4 py-10">
+  <div class="bg-white border border-gray-200 rounded-lg p-6 sm:p-10">
+    <h1 class="text-3xl font-bold text-gray-900 mb-8">
+      プライバシーポリシー
+    </h1>
+
+    <div class="space-y-8 text-sm sm:text-base text-gray-700 leading-relaxed">
+      <p>
+        Investment Record App（以下「本サービス」といいます。）の運営者（以下「運営者」といいます。）は、ユーザーの個人情報およびプライバシーの保護を重視し、以下のとおりプライバシーポリシー（以下「本ポリシー」といいます。）を定めます。
+      </p>
+
+      <section>
+        <h2 class="text-xl font-semibold text-gray-900 mb-3">第1条（取得する情報）</h2>
+        <p>本サービスでは、以下の情報を取得することがあります。</p>
+        <ul class="list-disc pl-6 mt-3 space-y-2">
+          <li>ユーザー名</li>
+          <li>メールアドレス</li>
+          <li>パスワードに関する認証情報</li>
+          <li>投資対象、銘柄、取引方向、取引日、取引価格、数量、決済損益等の投資記録</li>
+          <li>Cookieおよびセッションに関する情報</li>
+          <li>IPアドレス、アクセス日時等のアクセスログ</li>
+          <li>お問い合わせの際に提供された情報</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2 class="text-xl font-semibold text-gray-900 mb-3">第2条（情報の利用目的）</h2>
+        <p>運営者は、取得した情報を以下の目的で利用します。</p>
+        <ul class="list-disc pl-6 mt-3 space-y-2">
+          <li>本サービスの提供および運営</li>
+          <li>ユーザー登録、本人認証およびアカウント管理</li>
+          <li>投資記録の保存、表示および集計</li>
+          <li>ユーザーからのお問い合わせへの対応</li>
+          <li>本サービスの維持管理および改善</li>
+          <li>不正アクセスや不正利用の防止</li>
+          <li>システム障害や不具合への対応</li>
+          <li>本サービスに関する重要なお知らせの通知</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2 class="text-xl font-semibold text-gray-900 mb-3">第3条（個人情報の安全管理）</h2>
+        <p>
+          運営者は、取得した個人情報の漏えい、滅失、毀損および不正アクセスを防止するため、必要かつ適切な安全管理措置を講じます。
+        </p>
+        <p class="mt-2">
+          ユーザーのパスワードは、平文ではなくハッシュ化された状態でデータベースに保存します。
+        </p>
+        <p class="mt-2">
+          また、ユーザーが登録した投資記録については、原則として当該ユーザー本人のみが閲覧・編集できるようアクセス制御を行います。ただし、運営上必要な場合には、運営者が必要な範囲で取り扱うことがあります。
+        </p>
+      </section>
+
+      <section>
+        <h2 class="text-xl font-semibold text-gray-900 mb-3">第4条（個人情報の第三者提供）</h2>
+        <p>
+          運営者は、以下の場合を除き、ユーザーの個人データを本人の同意なく第三者に提供しません。
+        </p>
+        <ul class="list-disc pl-6 mt-3 space-y-2">
+          <li>法令に基づく場合</li>
+          <li>人の生命、身体または財産の保護のために必要であり、本人の同意を得ることが困難な場合</li>
+          <li>その他、個人情報の保護に関する法律等により認められる場合</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2 class="text-xl font-semibold text-gray-900 mb-3">第5条（外部サービスの利用）</h2>
+        <p>
+          本サービスでは、システムの稼働およびデータの保存のために、外部のホスティングサービスであるRenderを利用しています。
+        </p>
+        <p class="mt-2">
+          また、お問い合わせへの対応にはGoogleが提供するGmailを利用しています。
+        </p>
+        <p class="mt-2">
+          運営者は、外部サービスに情報の取り扱いを委託する場合、必要な範囲で適切な管理および監督を行います。
+        </p>
+        <p class="mt-2">
+          各外部サービスにおける情報の取り扱いについては、各サービスのプライバシーポリシー等もご確認ください。
+        </p>
+        <ul class="list-disc pl-6 mt-3 space-y-2">
+          <li>
+            <%= link_to "Render プライバシーポリシー",
+                        "https://render.com/privacy",
+                        target: "_blank",
+                        rel: "noopener noreferrer",
+                        class: "text-blue-600 underline hover:text-blue-800" %>
+          </li>
+          <li>
+            <%= link_to "Google プライバシーポリシー",
+                        "https://policies.google.com/privacy?hl=ja",
+                        target: "_blank",
+                        rel: "noopener noreferrer",
+                        class: "text-blue-600 underline hover:text-blue-800" %>
+          </li>
+        </ul>
+      </section>
+
+      <section>
+        <h2 class="text-xl font-semibold text-gray-900 mb-3">第6条（Cookieおよびセッションの利用）</h2>
+        <p>
+          本サービスでは、ログイン状態の維持やセキュリティの確保など、サービスの正常な提供に必要なCookieおよびセッションを利用します。
+        </p>
+        <p class="mt-2">
+          ユーザーは、ブラウザの設定によりCookieの利用を制限することができます。ただし、その場合、本サービスの一部の機能が正常に利用できなくなることがあります。
+        </p>
+      </section>
+
+      <section>
+        <h2 class="text-xl font-semibold text-gray-900 mb-3">第7条（アクセス解析および広告）</h2>
+        <p>
+          本サービスでは、現時点において、第三者による広告配信サービスや外部のアクセス解析ツールを導入していません。
+        </p>
+        <p class="mt-2">
+          今後これらのサービスを導入する場合は、必要に応じて本ポリシーを改定します。
+        </p>
+      </section>
+
+      <section>
+        <h2 class="text-xl font-semibold text-gray-900 mb-3">第8条（個人情報の保存および削除）</h2>
+        <p>
+          運営者は、取得した個人情報を、利用目的の達成に必要な範囲および期間において保存します。
+        </p>
+        <p class="mt-2">
+          保存する必要がなくなった個人情報については、法令上保存が必要な場合等を除き、適切な方法により削除するよう努めます。
+        </p>
+      </section>
+
+      <section>
+        <h2 class="text-xl font-semibold text-gray-900 mb-3">第9条（個人情報の開示・訂正・削除等）</h2>
+        <p>
+          ユーザーは、法令の定めに従い、自己の個人情報の開示、訂正、利用停止、消去等を請求することができます。
+        </p>
+        <p class="mt-2">
+          これらの請求を希望する場合は、本ポリシーに記載のお問い合わせ窓口までご連絡ください。
+        </p>
+        <p class="mt-2">
+          運営者は、必要に応じて本人確認を行ったうえで、法令に従い適切に対応します。
+        </p>
+      </section>
+
+      <section>
+        <h2 class="text-xl font-semibold text-gray-900 mb-3">第10条（プライバシーポリシーの変更）</h2>
+        <p>
+          運営者は、法令の改正、本サービスの機能追加または運営方針の変更等に伴い、本ポリシーを変更することがあります。
+        </p>
+        <p class="mt-2">
+          変更する場合は、変更内容および効力発生日を本サービス上で周知します。
+        </p>
+      </section>
+
+      <section class="border-t pt-6">
+        <h2 class="text-xl font-semibold text-gray-900 mb-3">第11条（お問い合わせ窓口）</h2>
+        <p>
+          個人情報の取り扱いおよび本ポリシーに関するお問い合わせは、以下の窓口までお願いいたします。
+        </p>
+        <p class="mt-2">サービス名：Investment Record App</p>
+        <p class="mt-2 break-all">
+          メールアドレス：
+          <%= mail_to "investmentrecordapp.support@gmail.com", nil, class: "text-blue-600 underline hover:text-blue-800" %>
+        </p>
+      </section>
+    </div>
+  </div>
+</div>
