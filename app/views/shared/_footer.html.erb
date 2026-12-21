@@ -1,8 +1,8 @@
 <footer class="bg-white border-t">
   <div class="max-w-7xl mx-auto px-4 py-6 text-center">
     <nav class="flex flex-wrap justify-center gap-4 text-sm">
-      <span>利用規約</span>
-      <span>プライバシーポリシー</span>
+      <%= link_to "利用規約", terms_path, class: "text-gray-600 hover:text-gray-900 hover:underline" %>
+      <%= link_to "プライバシーポリシー", privacy_policy_path, class: "text-gray-600 hover:text-gray-900 hover:underline" %>
     </nav>
 
     <p class="mt-4 text-sm text-gray-500">
