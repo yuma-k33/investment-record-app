@@ -1,1 +1,23 @@
 @import "tailwindcss";
+
+/* カレンダーのスマートフォン表示 */
+@media (max-width: 639px) {
+  [data-controller="calendar"] .fc-header-toolbar {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  [data-controller="calendar"] .fc-toolbar-chunk:nth-child(2) {
+    order: -1;
+  }
+
+  [data-controller="calendar"] .fc-toolbar-title {
+    font-size: 1.25rem;
+    white-space: nowrap;
+  }
+
+  [data-controller="calendar"] .fc-daygrid-day-number {
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+}
