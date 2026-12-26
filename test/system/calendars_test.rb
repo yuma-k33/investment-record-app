@@ -158,7 +158,7 @@ class CalendarsTest < ApplicationSystemTestCase
     assert_daily_profit_loss current_date, "+5,000円", "text-green-600"
 
     # 翌月の損益を確認
-    find(".fc-next-button").click
+    find(".fc-next-button:not([disabled])").click
     assert_calendar_month month.next_month
     assert_daily_profit_loss next_date, "-3,000円", "text-red-600"
 
@@ -168,7 +168,7 @@ class CalendarsTest < ApplicationSystemTestCase
     end
 
     # 当月へ戻ったときの損益を確認
-    find(".fc-prev-button").click
+    find(".fc-prev-button:not([disabled])").click
     assert_calendar_month month
     assert_daily_profit_loss current_date, "+5,000円", "text-green-600"
   end
