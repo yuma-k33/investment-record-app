@@ -165,12 +165,12 @@ class PositionsControllerTest < ActionDispatch::IntegrationTest
       assert_select rows[0], "td", text: "2026/12/03"
       assert_select rows[0], "td", text: "2,700.5 USD"
       assert_select rows[0], "td", text: "0.03 lot"
-      assert_select rows[0], "td", text: "5,000.0"
+      assert_select rows[0], "td", text: "5,000.0円"
 
       assert_select rows[1], "td", text: "2026/12/05"
       assert_select rows[1], "td", text: "2,630.5 USD"
       assert_select rows[1], "td", text: "0.02 lot"
-      assert_select rows[1], "td", text: "-2,000.0"
+      assert_select rows[1], "td", text: "-2,000.0円"
     end
   end
 
@@ -181,8 +181,8 @@ class PositionsControllerTest < ActionDispatch::IntegrationTest
     get position_path(position)
 
     assert_response :success
-    assert_select "td.text-green-600", text: "5,000.0"
-    assert_select "td.text-red-600", text: "-2,000.0"
+    assert_select "td.text-green-600", text: "5,000.0円"
+    assert_select "td.text-red-600", text: "-2,000.0円"
   end
 
   test "should display negative total profit loss in red" do
@@ -199,7 +199,7 @@ class PositionsControllerTest < ActionDispatch::IntegrationTest
     get position_path(position)
 
     assert_response :success
-    assert_select "span.text-red-600", text: "-2,000.0"
+    assert_select "span.text-red-600", text: "-2,000.0円"
   end
 
   test "should hide settlement registration link when fully settled" do
@@ -244,7 +244,7 @@ class PositionsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "span", text: "確定損益の合計"
-    assert_select "span.text-green-600", text: "3,000.0"
+    assert_select "span.text-green-600", text: "3,000.0円"
   end
 
   test "should display message when no settlements exist" do
@@ -256,7 +256,7 @@ class PositionsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "p", text: "まだ決済履歴がありません"
     assert_select "tbody tr", count: 0
-    assert_select "span.text-gray-600", text: "0.0"
+    assert_select "span.text-gray-600", text: "0.0円"
   end
 
   test "should not show other user's position" do
@@ -623,7 +623,7 @@ class PositionsControllerTest < ActionDispatch::IntegrationTest
                   text: "決済を登録する"
 
     assert_select "tbody tr", count: 1
-    assert_select "span.text-red-600", text: "-2,000.0"
+    assert_select "span.text-red-600", text: "-2,000.0円"
   end
 
   private

@@ -117,7 +117,7 @@ class SettlementsTest < ApplicationSystemTestCase
 
   def assert_total_profit_loss(expected)
     within find("span", exact_text: "確定損益の合計").find(:xpath, "..") do
-      assert_selector "span", exact_text: expected
+      assert_selector "span", exact_text: "#{expected}円"
     end
   end
 end

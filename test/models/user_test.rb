@@ -240,4 +240,195 @@ class UserTest < ActiveSupport::TestCase
 
     assert_empty @user.positions
   end
+
+  test "ユーザーは自分の決済データを取得できる" do
+    user = users(:one)
+
+    assert_equal 2, user.settlements.count
+    assert_includes user.settlements, settlements(:one)
+    assert_includes user.settlements, settlements(:two)
+  end
+
+  test "他のユーザーの決済データは含まれない" do
+    user = users(:one)
+
+    assert_not_includes user.settlements, settlements(:three)
+  end
+
+  test "複数のポジションに紐づく決済データを取得できる" do
+    user = users(:one)
+
+    settlement = positions(:three).settlements.create!(
+      settlement_date: Date.new(2026, 12, 10),
+      settlement_price: 96000,
+      quantity: 0.005,
+      profit_loss: 3000
+    )
+
+    assert_equal 3, user.settlements.count
+    assert_includes user.settlements, settlements(:one)
+    assert_includes user.settlements, settlements(:two)
+    assert_includes user.settlements, settlement
+  end
+
+  test "決済データを持たないユーザーの決済データは空である" do
+    @user.save!
+
+    assert_empty @user.settlements
+  end
+
+  test "決済日ごとに損益を集計できる" do
+    user = users(:one)
+
+    result = user.daily_profit_losses(
+      start_date: Date.new(2026, 12, 1),
+      end_date: Date.new(2027, 1, 1)
+    )
+
+    assert_equal({
+      Date.new(2026, 12, 3) => BigDecimal("5000"),
+      Date.new(2026, 12, 5) => BigDecimal("-2000")
+    }, result)
+
+    assert_equal [
+      Date.new(2026, 12, 3),
+      Date.new(2026, 12, 5)
+    ], result.keys
+  end
+
+  test "同じ日の複数の決済損益を合算できる" do
+    user = users(:one)
+
+    positions(:one).settlements.create!(
+      settlement_date: Date.new(2026, 12, 3),
+      settlement_price: 2680,
+      quantity: 0.01,
+      profit_loss: 3000
+    )
+
+    result = user.daily_profit_losses(
+      start_date: Date.new(2026, 12, 1),
+      end_date: Date.new(2027, 1, 1)
+    )
+
+    assert_equal BigDecimal("8000"), result[Date.new(2026, 12, 3)]
+    assert_equal 2, result.size
+  end
+
+  test "異なる投資対象の決済損益を合算できる" do
+    user = users(:one)
+    date = Date.new(2026, 12, 10)
+
+    positions(:one).settlements.create!(
+      settlement_date: date,
+      settlement_price: 2700,
+      quantity: 0.01,
+      profit_loss: 4000
+    )
+
+    positions(:three).settlements.create!(
+      settlement_date: date,
+      settlement_price: 96000,
+      quantity: 0.005,
+      profit_loss: 3000
+    )
+
+    result = user.daily_profit_losses(
+      start_date: date,
+      end_date: date.next_day
+    )
+
+    assert_equal({ date => BigDecimal("7000") }, result)
+  end
+
+  test "他のユーザーの決済損益は集計に含まれない" do
+    user = users(:one)
+    date = Date.new(2026, 12, 5)
+
+    positions(:two).settlements.create!(
+      settlement_date: date,
+      settlement_price: 149,
+      quantity: 0.1,
+      profit_loss: 10000
+    )
+
+    result = user.daily_profit_losses(
+      start_date: Date.new(2026, 12, 1),
+      end_date: Date.new(2027, 1, 1)
+    )
+
+    assert_equal BigDecimal("-2000"), result[date]
+    assert_not result.key?(Date.new(2026, 12, 8))
+    assert_equal 2, result.size
+  end
+
+  test "開始日を含み終了日を含まない期間の損益を集計できる" do
+    user = users(:one)
+
+    result = user.daily_profit_losses(
+      start_date: Date.new(2026, 12, 3),
+      end_date: Date.new(2026, 12, 5)
+    )
+
+    assert_equal({
+      Date.new(2026, 12, 3) => BigDecimal("5000")
+    }, result)
+  end
+
+  test "決済が存在しない期間の日別損益は空である" do
+    user = users(:one)
+
+    result = user.daily_profit_losses(
+      start_date: Date.new(2026, 11, 1),
+      end_date: Date.new(2026, 12, 1)
+    )
+
+    assert_empty result
+  end
+
+  test "決済損益の合計がゼロの場合も取得できる" do
+    user = users(:one)
+    date = Date.new(2026, 12, 3)
+
+    positions(:one).settlements.create!(
+      settlement_date: date,
+      settlement_price: 2600,
+      quantity: 0.01,
+      profit_loss: -5000
+    )
+
+    result = user.daily_profit_losses(
+      start_date: date,
+      end_date: date.next_day
+    )
+
+    assert_equal({ date => BigDecimal("0") }, result)
+  end
+
+  test "小数点を含む決済損益を正確に集計できる" do
+    user = users(:one)
+    date = Date.new(2026, 12, 10)
+
+    positions(:one).settlements.create!(
+      settlement_date: date,
+      settlement_price: 2700,
+      quantity: 0.01,
+      profit_loss: BigDecimal("1000.25")
+    )
+
+    positions(:three).settlements.create!(
+      settlement_date: date,
+      settlement_price: 96000,
+      quantity: 0.005,
+      profit_loss: BigDecimal("-200.10")
+    )
+
+    result = user.daily_profit_losses(
+      start_date: date,
+      end_date: date.next_day
+    )
+
+    assert_equal({ date => BigDecimal("800.15") }, result)
+    assert_instance_of BigDecimal, result[date]
+  end
 end

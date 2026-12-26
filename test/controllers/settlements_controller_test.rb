@@ -26,6 +26,8 @@ class SettlementsControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[name='settlement[settlement_price]']"
     assert_select "input[name='settlement[quantity]']"
     assert_select "input[name='settlement[profit_loss]']"
+    assert_select "label[for='settlement_profit_loss']", text: "決済損益（円）"
+    assert_select "p", text: /日本円に換算した損益を入力してください。/
   end
 
   test "should create settlement with profit" do
@@ -202,6 +204,8 @@ class SettlementsControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[name='settlement[settlement_price]'][value='2700.5']"
     assert_select "input[name='settlement[quantity]'][value='0.03']"
     assert_select "input[name='settlement[profit_loss]'][value='5000.0']"
+    assert_select "label[for='settlement_profit_loss']", text: "決済損益（円）"
+    assert_select "p", text: /日本円に換算した損益を入力してください。/
     assert_select "input[type='submit'][value='更新する']"
     assert_select "dd", text: "0.08 lot"
   end
@@ -432,7 +436,7 @@ class SettlementsControllerTest < ActionDispatch::IntegrationTest
     follow_redirect!
 
     assert_select "p", text: "まだ決済履歴がありません"
-    assert_select "span.text-gray-600", text: "0.0"
+    assert_select "span.text-gray-600", text: "0.0円"
   end
 
   test "should not destroy other user's settlement" do

@@ -70,10 +70,261 @@ class CalendarsTest < ApplicationSystemTestCase
     assert_calendar_month @today
   end
 
+  test "should display daily profit losses with correct colors" do
+    month = @today.beginning_of_month
+
+    fx_position = @user.positions.create!(
+      asset_type: :fx,
+      symbol: "USDJPY",
+      side: :long,
+      entry_date: month,
+      entry_price: 150,
+      price_currency: "JPY",
+      quantity: 1,
+      quantity_unit: "lot"
+    )
+
+    crypto_position = @user.positions.create!(
+      asset_type: :crypto,
+      symbol: "BTCUSD",
+      side: :long,
+      entry_date: month,
+      entry_price: 95000,
+      price_currency: "USD",
+      quantity: 1,
+      quantity_unit: "BTC"
+    )
+
+    other_position = users(:two).positions.create!(
+      asset_type: :fx,
+      symbol: "USDJPY",
+      side: :long,
+      entry_date: month,
+      entry_price: 150,
+      price_currency: "JPY",
+      quantity: 1,
+      quantity_unit: "lot"
+    )
+
+    create_calendar_settlement(fx_position, month + 9.days, 5000)
+    create_calendar_settlement(crypto_position, month + 9.days, 3000)
+    create_calendar_settlement(fx_position, month + 10.days, -2000)
+    create_calendar_settlement(fx_position, month + 11.days, 1000)
+    create_calendar_settlement(fx_position, month + 11.days, -1000)
+    create_calendar_settlement(fx_position, month + 12.days, 1234.56)
+    create_calendar_settlement(other_position, month + 13.days, 9999)
+
+    visit calendar_path
+
+    assert_calendar_month month
+
+    assert_daily_profit_loss month + 9.days, "+8,000円", "text-green-600"
+    assert_daily_profit_loss month + 10.days, "-2,000円", "text-red-600"
+    assert_daily_profit_loss month + 11.days, "0円", "text-gray-600"
+    assert_daily_profit_loss month + 12.days, "+1,234.56円", "text-green-600"
+
+    within(".fc-daygrid-day[data-date='#{month + 13.days}']") do
+      assert_no_selector ".daily-profit-loss"
+    end
+
+    within(".fc-daygrid-day[data-date='#{month + 14.days}']") do
+      assert_no_selector ".daily-profit-loss"
+    end
+  end
+
+  test "should display daily profit losses when navigating between months" do
+    month = @today.beginning_of_month
+    current_date = month + 14.days
+    next_date = month.next_month + 14.days
+
+    position = @user.positions.create!(
+      asset_type: :fx,
+      symbol: "USDJPY",
+      side: :long,
+      entry_date: month,
+      entry_price: 150,
+      price_currency: "JPY",
+      quantity: 1,
+      quantity_unit: "lot"
+    )
+
+    create_calendar_settlement(position, current_date, 5000)
+    create_calendar_settlement(position, next_date, -3000)
+
+    visit calendar_path
+
+    # 当月の損益を確認
+    assert_calendar_month month
+    assert_daily_profit_loss current_date, "+5,000円", "text-green-600"
+
+    # 翌月の損益を確認
+    find(".fc-next-button").click
+    assert_calendar_month month.next_month
+    assert_daily_profit_loss next_date, "-3,000円", "text-red-600"
+
+    # 決済がない日の表示を確認
+    within(".fc-daygrid-day[data-date='#{next_date + 1.day}']") do
+      assert_no_selector ".daily-profit-loss"
+    end
+
+    # 当月へ戻ったときの損益を確認
+    find(".fc-prev-button").click
+    assert_calendar_month month
+    assert_daily_profit_loss current_date, "+5,000円", "text-green-600"
+  end
+
+  test "should update daily profit losses after settlement changes" do
+    month = @today.beginning_of_month
+    date = month + 19.days
+
+    position = @user.positions.create!(
+      asset_type: :fx,
+      symbol: "USDJPY",
+      side: :long,
+      entry_date: month,
+      entry_price: 150,
+      price_currency: "JPY",
+      quantity: 1,
+      quantity_unit: "lot"
+    )
+
+    # 初期状態の確認
+    visit calendar_path
+    assert_calendar_month month
+
+    within(".fc-daygrid-day[data-date='#{date}']") do
+      assert_no_selector ".daily-profit-loss"
+    end
+
+    # 1回目の決済登録
+    visit position_path(position)
+
+    register_calendar_settlement(
+      position,
+      date: date,
+      price: "151",
+      quantity: "0.1",
+      profit_loss: "5000"
+    )
+
+    visit calendar_path
+    assert_daily_profit_loss date, "+5,000円", "text-green-600"
+
+    # 2回目の決済登録
+    visit position_path(position)
+
+    register_calendar_settlement(
+      position,
+      date: date,
+      price: "149",
+      quantity: "0.2",
+      profit_loss: "-2000"
+    )
+
+    visit calendar_path
+    assert_daily_profit_loss date, "+3,000円", "text-green-600"
+
+    # 2回目の決済を編集
+    visit position_path(position)
+
+    within find("tbody tr", text: "-2,000.0円") do
+      click_link "編集"
+    end
+
+    assert_text "決済編集"
+
+    fill_in "settlement_profit_loss", with: "-8000"
+    click_button "更新する"
+
+    assert_current_path position_path(position)
+    assert_text "決済を更新しました"
+
+    visit calendar_path
+    assert_daily_profit_loss date, "-3,000円", "text-red-600"
+
+    # 2回目の決済を削除
+    visit position_path(position)
+
+    accept_confirm "この決済情報を削除しますか？" do
+      within find("tbody tr", text: "-8,000.0円") do
+        click_link "削除"
+      end
+    end
+
+    assert_text "決済を削除しました"
+    assert_current_path position_path(position)
+
+    visit calendar_path
+    assert_daily_profit_loss date, "+5,000円", "text-green-600"
+
+    # 最後の決済を削除
+    visit position_path(position)
+
+    accept_confirm "この決済情報を削除しますか？" do
+      within find("tbody tr", text: "5,000.0円") do
+        click_link "削除"
+      end
+    end
+
+    assert_text "決済を削除しました"
+    assert_current_path position_path(position)
+    assert_no_selector "tbody tr", text: "5,000.0円"
+
+    visit calendar_path
+
+    assert_calendar_month month
+
+    within(".fc-daygrid-day[data-date='#{date}']") do
+      assert_no_selector ".daily-profit-loss"
+    end
+  end
+
   private
 
   def assert_calendar_month(date)
     assert_selector ".fc-toolbar-title",
       exact_text: "#{date.year}年#{date.month}月"
+
+    assert_calendar_loaded
+  end
+
+  def assert_calendar_loaded
+    assert_selector '[data-calendar-target="calendar"][data-load-state="loaded"]'
+  end
+
+  def create_calendar_settlement(position, date, profit_loss)
+    position.settlements.create!(
+      settlement_date: date,
+      settlement_price: position.entry_price,
+      quantity: 0.1,
+      profit_loss: profit_loss
+    )
+  end
+
+  def assert_daily_profit_loss(date, amount, color)
+    assert_calendar_loaded
+
+    within(".fc-daygrid-day[data-date='#{date}']") do
+      assert_selector ".daily-profit-loss", count: 1
+
+      assert_selector ".daily-profit-loss.#{color} .fc-event-title",
+        exact_text: amount
+    end
+  end
+
+  def register_calendar_settlement(position, date:, price:, quantity:, profit_loss:)
+    click_link "決済を登録する"
+
+    assert_text "決済登録"
+
+    fill_in "settlement_settlement_date", with: date
+    fill_in "settlement_settlement_price", with: price
+    fill_in "settlement_quantity", with: quantity
+    fill_in "settlement_profit_loss", with: profit_loss
+
+    click_button "登録する"
+
+    assert_current_path position_path(position)
+    assert_text "決済を登録しました"
   end
 end

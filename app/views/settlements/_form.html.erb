@@ -33,13 +33,14 @@
   </div>
 
   <div>
-    <%= f.label :profit_loss, "決済損益", class: "block mb-2" %>
+    <%= f.label :profit_loss, "決済損益（円）", class: "block mb-2" %>
     <%= f.number_field :profit_loss,
         step: "any",
         placeholder: "例：10000、-5000",
         class: "w-full border border-gray-300 rounded p-3" %>
 
     <p class="text-sm text-gray-500 mt-2">
+      日本円に換算した損益を入力してください。
       損失の場合はマイナスの数値を入力してください。
     </p>
   </div>
