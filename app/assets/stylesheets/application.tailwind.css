@@ -21,3 +21,30 @@
     white-space: nowrap;
   }
 }
+
+/* カレンダーの日別決済損益表示 */
+[data-controller="calendar"] .daily-profit-loss {
+  background-color: transparent;
+  border: none;
+  font-weight: 600;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+[data-controller="calendar"] .daily-profit-loss .fc-event-main {
+  color: inherit;
+}
+
+[data-controller="calendar"] .daily-profit-loss .fc-event-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* 日別決済損益のスマートフォン表示 */
+@media (max-width: 639px) {
+  [data-controller="calendar"] .daily-profit-loss {
+    font-size: 0.6875rem;
+    margin-left: 0;
+    margin-right: 0;
+  }
+}

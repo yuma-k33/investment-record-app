@@ -86,7 +86,7 @@
                 </td>
 
                 <td class="px-3 py-3 text-right whitespace-nowrap font-medium <%= profit_loss_color(settlement.profit_loss) %>">
-                  <%= number_with_delimiter(settlement.profit_loss.to_s("F")) %>
+                  <%= number_with_delimiter(settlement.profit_loss.to_s("F")) %>円
                 </td>
 
                 <td class="px-3 py-3 text-center whitespace-nowrap">
@@ -111,7 +111,7 @@
     <div class="mt-6 border-t border-gray-200 pt-4 flex justify-between items-center">
       <span class="font-bold">確定損益の合計</span>
       <span class="text-xl font-bold <%= profit_loss_color(@total_profit_loss) %>">
-        <%= number_with_delimiter(@total_profit_loss.to_s("F")) %>
+        <%= number_with_delimiter(@total_profit_loss.to_s("F")) %>円
       </span>
     </div>
   </div>
