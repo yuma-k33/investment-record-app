@@ -96,7 +96,8 @@ class SettlementsTest < ApplicationSystemTestCase
   def register_settlement(date:, price:, quantity:, profit_loss:)
     click_link "決済を登録する"
 
-    assert_text "決済登録"
+    assert_current_path new_position_settlement_path(@position), wait: 10
+    assert_selector "h1", text: "決済登録"
 
     fill_in "settlement_settlement_date", with: Date.iso8601(date)
     fill_in "settlement_settlement_price", with: price
