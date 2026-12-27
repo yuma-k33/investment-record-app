@@ -539,4 +539,158 @@ class CalendarsControllerTest < ActionDispatch::IntegrationTest
       assert_equal "日付の形式が正しくありません", flash[:alert]
     end
   end
+
+    test "should get position holding periods as json" do
+    travel_to Time.zone.local(2026, 12, 27) do
+      post login_path, params: {
+        email: users(:one).email,
+        password: "password123"
+      }
+
+      get calendar_position_holding_periods_path, params: {
+        start: "2026-12-01",
+        end: "2027-01-01"
+      }, as: :json
+
+      assert_response :success
+      assert_equal "application/json", response.media_type
+      assert_equal 2, response.parsed_body.size
+
+      assert_equal({
+        "id" => positions(:one).id,
+        "symbol" => "XAUUSD",
+        "asset_type" => "commodity",
+        "side" => "long",
+        "start_date" => "2026-12-01",
+        "end_date" => "2026-12-27",
+        "closed" => false
+      }, response.parsed_body.first)
+
+      assert_includes response.headers["Cache-Control"], "no-store"
+    end
+  end
+
+  test "should return last settlement date for closed position" do
+    positions(:one).settlements.create!(
+      settlement_date: "2026-12-10",
+      settlement_price: 2700,
+      quantity: "0.05",
+      profit_loss: 5000
+    )
+
+    post login_path, params: {
+      email: users(:one).email,
+      password: "password123"
+    }
+
+    get calendar_position_holding_periods_path, params: {
+      start: "2026-12-01",
+      end: "2027-01-01"
+    }, as: :json
+
+    assert_response :success
+
+    period = response.parsed_body.find do |item|
+      item["id"] == positions(:one).id
+    end
+
+    assert_equal true, period["closed"]
+    assert_equal "2026-12-10", period["end_date"]
+  end
+
+  test "should exclude other users position holding periods" do
+    travel_to Time.zone.local(2026, 12, 27) do
+      post login_path, params: {
+        email: users(:one).email,
+        password: "password123"
+      }
+
+      get calendar_position_holding_periods_path, params: {
+        start: "2026-12-01",
+        end: "2027-01-01",
+        user_id: users(:two).id
+      }, as: :json
+
+      assert_response :success
+
+      ids = response.parsed_body.map { |period| period["id"] }
+
+      assert_equal [ positions(:one).id, positions(:three).id ], ids
+      assert_not_includes ids, positions(:two).id
+    end
+  end
+
+  test "should redirect position holding periods request when not logged in" do
+    get calendar_position_holding_periods_path, params: {
+      start: "2026-12-01",
+      end: "2027-01-01"
+    }, as: :json
+
+    assert_redirected_to login_path
+  end
+
+  test "should return empty array when no positions overlap the period" do
+    post login_path, params: {
+      email: users(:one).email,
+      password: "password123"
+    }
+
+    get calendar_position_holding_periods_path, params: {
+      start: "2026-11-01",
+      end: "2026-12-01"
+    }, as: :json
+
+    assert_response :success
+    assert_empty response.parsed_body
+  end
+
+  test "should reject invalid position holding period dates" do
+    post login_path, params: {
+      email: users(:one).email,
+      password: "password123"
+    }
+
+    [ nil, "invalid", "2026-02-30", [ "2026-12-01" ] ].each do |date|
+      get calendar_position_holding_periods_path, params: {
+        start: date,
+        end: "2027-01-01"
+      }, as: :json
+
+      assert_response :bad_request
+      assert_equal "日付の形式が正しくありません",
+                   response.parsed_body["error"]
+    end
+  end
+
+  test "should reject invalid position holding period ranges" do
+    post login_path, params: {
+      email: users(:one).email,
+      password: "password123"
+    }
+
+    [ "2026-12-01", "2026-11-30", "2027-02-02" ].each do |date|
+      get calendar_position_holding_periods_path, params: {
+        start: "2026-12-01",
+        end: date
+      }, as: :json
+
+      assert_response :bad_request
+      assert_equal "取得期間が正しくありません",
+                   response.parsed_body["error"]
+    end
+  end
+
+  test "should accept position holding period range of 62 days" do
+    post login_path, params: {
+      email: users(:one).email,
+      password: "password123"
+    }
+
+    get calendar_position_holding_periods_path, params: {
+      start: "2026-12-01",
+      end: "2027-02-01"
+    }, as: :json
+
+    assert_response :success
+  end
 end

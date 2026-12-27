@@ -431,4 +431,106 @@ class UserTest < ActiveSupport::TestCase
     assert_equal({ date => BigDecimal("800.15") }, result)
     assert_instance_of BigDecimal, result[date]
   end
+
+  test "自分のポジションの保有期間データのみ取得できる" do
+    user = users(:one)
+    today = Date.new(2026, 12, 27)
+
+    result = user.position_holding_periods(
+      start_date: Date.new(2026, 12, 1),
+      end_date: Date.new(2027, 1, 1),
+      today: today
+    )
+
+    assert_equal 2, result.size
+    assert_equal [ positions(:one).id, positions(:three).id ],
+                 result.map { |period| period[:id] }
+
+    assert_not_includes result.map { |period| period[:id] },
+                        positions(:two).id
+
+    assert_equal({
+      id: positions(:one).id,
+      symbol: positions(:one).symbol,
+      asset_type: positions(:one).asset_type,
+      side: positions(:one).side,
+      start_date: positions(:one).entry_date,
+      end_date: today,
+      closed: false
+    }, result.first)
+  end
+
+  test "全決済済みポジションの保有終了日を取得できる" do
+    position = positions(:one)
+
+    position.settlements.create!(
+      settlement_date: "2026-12-10",
+      settlement_price: 2700,
+      quantity: "0.05",
+      profit_loss: 5000
+    )
+
+    result = users(:one).position_holding_periods(
+      start_date: Date.new(2026, 12, 1),
+      end_date: Date.new(2027, 1, 1),
+      today: Date.new(2026, 12, 27)
+    )
+
+    period = result.find { |item| item[:id] == position.id }
+
+    assert period[:closed]
+    assert_equal Date.new(2026, 12, 10), period[:end_date]
+  end
+
+  test "表示期間より前に開始した保有中ポジションも取得できる" do
+    result = users(:one).position_holding_periods(
+      start_date: Date.new(2026, 12, 15),
+      end_date: Date.new(2027, 1, 1),
+      today: Date.new(2026, 12, 27)
+    )
+
+    assert_equal 2, result.size
+    assert_equal Date.new(2026, 12, 1),
+                 result.first[:start_date]
+  end
+
+  test "表示期間より前に全決済されたポジションは取得しない" do
+    positions(:one).settlements.create!(
+      settlement_date: "2026-12-10",
+      settlement_price: 2700,
+      quantity: "0.05",
+      profit_loss: 5000
+    )
+
+    result = users(:one).position_holding_periods(
+      start_date: Date.new(2026, 12, 11),
+      end_date: Date.new(2027, 1, 1),
+      today: Date.new(2026, 12, 27)
+    )
+
+    assert_equal [ positions(:three).id ],
+                 result.map { |period| period[:id] }
+  end
+
+  test "表示期間の終了日以降に開始するポジションは取得しない" do
+    result = users(:one).position_holding_periods(
+      start_date: Date.new(2026, 11, 1),
+      end_date: Date.new(2026, 12, 1),
+      today: Date.new(2026, 12, 27)
+    )
+
+    assert_empty result
+  end
+
+  test "ポジションが存在しない場合は空の配列を返す" do
+    @user.save!
+
+    result = @user.position_holding_periods(
+      start_date: Date.new(2026, 12, 1),
+      end_date: Date.new(2027, 1, 1),
+      today: Date.new(2026, 12, 27)
+    )
+
+    assert_empty result
+  end
 end

@@ -15,6 +15,7 @@ Rails.application.routes.draw do
   get "calendar", to: "calendars#index", as: :calendar
   get "calendar/daily_profit_losses", to: "calendars#daily_profit_losses", as: :calendar_daily_profit_losses
   get "calendar/daily_profit_losses/:date", to: "calendars#show", as: :calendar_daily_profit_loss
+  get "calendar/position_holding_periods", to: "calendars#position_holding_periods", as: :calendar_position_holding_periods
   resources :positions, only: [ :index, :new, :create, :show, :edit, :update, :destroy ] do
     member do
       get :confirm_delete

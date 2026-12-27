@@ -40,6 +40,26 @@ class CalendarsController < ApplicationController
     redirect_to calendar_path, alert: "日付の形式が正しくありません"
   end
 
+  def position_holding_periods
+    no_store
+
+    start_date = parse_calendar_date(params[:start])
+    end_date = parse_calendar_date(params[:end])
+
+    unless start_date < end_date && (end_date - start_date) <= 62
+      return render json: { error: "取得期間が正しくありません" }, status: :bad_request
+    end
+
+    holding_periods = current_user.position_holding_periods(
+      start_date: start_date,
+      end_date: end_date
+    )
+
+    render json: holding_periods
+  rescue Date::Error
+    render json: { error: "日付の形式が正しくありません" }, status: :bad_request
+  end
+
   private
 
   def parse_calendar_date(value)

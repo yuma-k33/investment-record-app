@@ -167,4 +167,55 @@ class PositionTest < ActiveSupport::TestCase
     assert_equal Date.new(2026, 12, 10),
                  position.reload.entry_date
   end
+
+  test "未決済のポジションは保有中と判定される" do
+    position = positions(:three)
+    today = Date.new(2026, 12, 27)
+
+    assert_not position.closed?
+    assert_equal today, position.holding_end_date(today: today)
+  end
+
+  test "分割決済後も残り数量があれば保有中と判定される" do
+    today = Date.new(2026, 12, 27)
+
+    assert_not @position.closed?
+    assert_equal today, @position.holding_end_date(today: today)
+  end
+
+  test "全決済済みの場合は最後の決済日が保有終了日になる" do
+    @position.settlements.create!(
+      settlement_date: "2026-12-10",
+      settlement_price: 2700,
+      quantity: "0.05",
+      profit_loss: 5000
+    )
+
+    assert @position.closed?
+    assert_equal Date.new(2026, 12, 10),
+                 @position.holding_end_date
+  end
+
+  test "決済データを事前取得した場合も保有数量を正しく算出できる" do
+    position = Position.includes(:settlements).find(@position.id)
+
+    assert position.settlements.loaded?
+    assert_equal BigDecimal("0.05"), position.settled_quantity
+    assert_not position.closed?
+  end
+
+  test "決済データを事前取得した全決済済みポジションの終了日を取得できる" do
+    @position.settlements.create!(
+      settlement_date: "2026-12-10",
+      settlement_price: 2700,
+      quantity: "0.05",
+      profit_loss: 5000
+    )
+
+    position = Position.includes(:settlements).find(@position.id)
+
+    assert position.closed?
+    assert_equal Date.new(2026, 12, 10),
+                 position.holding_end_date
+  end
 end

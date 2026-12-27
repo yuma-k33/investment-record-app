@@ -21,4 +21,27 @@ class User < ApplicationRecord
       .order(:settlement_date)
       .sum(:profit_loss)
   end
+
+  def position_holding_periods(start_date:, end_date:, today: Date.current)
+    positions
+      .where("entry_date < ?", end_date)
+      .includes(:settlements)
+      .order(:entry_date, :id)
+      .filter_map do |position|
+        holding_end_date = position.holding_end_date(today: today)
+
+        next if holding_end_date < start_date
+        next if holding_end_date < position.entry_date
+
+        {
+          id: position.id,
+          symbol: position.symbol,
+          asset_type: position.asset_type,
+          side: position.side,
+          start_date: position.entry_date,
+          end_date: holding_end_date,
+          closed: position.closed?
+        }
+      end
+  end
 end
