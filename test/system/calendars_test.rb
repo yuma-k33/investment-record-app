@@ -366,6 +366,101 @@ class CalendarsTest < ApplicationSystemTestCase
     assert_no_selector "tbody tr"
   end
 
+  test "should display open and closed position holding periods" do
+    month = @today.beginning_of_month
+
+    open_position = @user.positions.create!(
+      asset_type: :fx,
+      symbol: "TEST_OPEN",
+      side: :long,
+      entry_date: month,
+      entry_price: 150,
+      price_currency: "JPY",
+      quantity: 1,
+      quantity_unit: "lot"
+    )
+
+    closed_position = @user.positions.create!(
+      asset_type: :fx,
+      symbol: "TEST_CLOSED",
+      side: :long,
+      entry_date: month,
+      entry_price: 150,
+      price_currency: "JPY",
+      quantity: 1,
+      quantity_unit: "lot"
+    )
+
+    closed_position.settlements.create!(
+      settlement_date: month + 2.days,
+      settlement_price: 151,
+      quantity: 1,
+      profit_loss: 5000
+    )
+
+    visit calendar_path
+    assert_calendar_loaded
+
+    assert_selector ".position-holding-period.position-open",
+      text: open_position.symbol
+
+    assert_selector ".position-holding-period.position-closed",
+      text: closed_position.symbol
+
+    within(".fc-daygrid-day[data-date='#{month}']") do
+      assert_selector ".position-open", text: open_position.symbol
+      assert_selector ".position-closed", text: closed_position.symbol
+    end
+
+    find(".position-open", text: open_position.symbol, match: :first).click
+
+    assert_current_path calendar_path
+  end
+
+  test "should display separate holding periods for the same symbol" do
+    month = @today.beginning_of_month
+
+    2.times do
+      @user.positions.create!(
+        asset_type: :fx,
+        symbol: "TEST_SAME",
+        side: :long,
+        entry_date: month,
+        entry_price: 150,
+        price_currency: "JPY",
+        quantity: 1,
+        quantity_unit: "lot"
+      )
+    end
+
+    visit calendar_path
+    assert_calendar_loaded
+
+    within(".fc-daygrid-day[data-date='#{month}']") do
+      assert_selector ".position-holding-period.position-open",
+        text: "TEST_SAME", count: 2
+    end
+  end
+
+  test "should not display other users holding periods" do
+    users(:two).positions.create!(
+      asset_type: :fx,
+      symbol: "TEST_OTHER",
+      side: :long,
+      entry_date: @today.beginning_of_month,
+      entry_price: 150,
+      price_currency: "JPY",
+      quantity: 1,
+      quantity_unit: "lot"
+    )
+
+    visit calendar_path
+    assert_calendar_loaded
+
+    assert_no_selector ".position-holding-period",
+      text: "TEST_OTHER"
+  end
+
   private
 
   def assert_calendar_month(date)

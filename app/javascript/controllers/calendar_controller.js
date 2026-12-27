@@ -10,7 +10,8 @@ export default class extends Controller {
 
   static values = {
     dailyProfitLossesUrl: String,
-    dailyProfitLossDetailUrl: String
+    dailyProfitLossDetailUrl: String,
+    positionHoldingPeriodsUrl: String
   }
 
   connect() {
@@ -30,7 +31,9 @@ export default class extends Controller {
         this.openDailyProfitLossDetail(info.dateStr)
       },
       eventClick: (info) => {
-        this.openDailyProfitLossDetail(info.event.startStr)
+        if (info.event.classNames.includes("daily-profit-loss")) {
+          this.openDailyProfitLossDetail(info.event.startStr)
+        }
       },
       loading: (isLoading) => {
         if (isLoading) {
@@ -44,38 +47,21 @@ export default class extends Controller {
         const startDate = fetchInfo.startStr.slice(0, 10)
         const endDate = fetchInfo.endStr.slice(0, 10)
 
-        const url = new URL(
-          this.dailyProfitLossesUrlValue,
-          window.location.origin
-        )
-
-        url.searchParams.set("start", startDate)
-        url.searchParams.set("end", endDate)
-
         try {
-          const response = await fetch(url, {
-            headers: {
-              Accept: "application/json"
-            }
-          })
+          const [dailyProfitLosses, holdingPeriods] = await Promise.all([
+            this.fetchCalendarData(
+              this.dailyProfitLossesUrlValue,
+              startDate,
+              endDate
+            ),
+            this.fetchCalendarData(
+              this.positionHoldingPeriodsUrlValue,
+              startDate,
+              endDate
+            )
+          ])
 
-          if (response.redirected) {
-            throw new Error("Unexpected redirect")
-          }
-
-          if (!response.ok) {
-            throw new Error(`HTTP error: ${response.status}`)
-          }
-
-          const contentType = response.headers.get("content-type")
-
-          if (!contentType?.includes("application/json")) {
-            throw new Error("Invalid response content type")
-          }
-
-          const dailyProfitLosses = await response.json()
-
-          const events = Object.entries(dailyProfitLosses).map(
+          const profitLossEvents = Object.entries(dailyProfitLosses).map(
             ([date, profitLoss]) => ({
               title: this.formatProfitLoss(profitLoss),
               start: date,
@@ -87,11 +73,23 @@ export default class extends Controller {
             })
           )
 
+          const holdingPeriodEvents = holdingPeriods.map((position) => ({
+            id: `position-${position.id}`,
+            title: position.symbol,
+            start: position.start_date,
+            end: this.nextDate(position.end_date),
+            allDay: true,
+            classNames: [
+              "position-holding-period",
+              position.closed ? "position-closed" : "position-open"
+            ]
+          }))
+
           this.hideError()
-          successCallback(events)
+          successCallback([...profitLossEvents, ...holdingPeriodEvents])
         } catch (error) {
-          console.error("日別決済損益の取得に失敗しました", error)
-          this.showError("決済損益の取得に失敗しました。ページを再読み込みしてください。")
+          console.error("カレンダーデータの取得に失敗しました", error)
+          this.showError("カレンダーデータの取得に失敗しました。ページを再読み込みしてください。")
           failureCallback(error)
         }
       }
@@ -103,6 +101,42 @@ export default class extends Controller {
   disconnect() {
     this.calendar?.destroy()
     this.calendar = null
+  }
+
+  async fetchCalendarData(path, startDate, endDate) {
+    const url = new URL(path, window.location.origin)
+
+    url.searchParams.set("start", startDate)
+    url.searchParams.set("end", endDate)
+
+    const response = await fetch(url, {
+      headers: {
+        Accept: "application/json"
+      }
+    })
+
+    if (response.redirected) {
+      throw new Error("Unexpected redirect")
+    }
+
+    if (!response.ok) {
+      throw new Error(`HTTP error: ${response.status}`)
+    }
+
+    const contentType = response.headers.get("content-type")
+
+    if (!contentType?.includes("application/json")) {
+      throw new Error("Invalid response content type")
+    }
+
+    return response.json()
+  }
+
+  nextDate(date) {
+    const next = new Date(`${date}T00:00:00Z`)
+    next.setUTCDate(next.getUTCDate() + 1)
+
+    return next.toISOString().slice(0, 10)
   }
 
   openDailyProfitLossDetail(date) {

@@ -48,3 +48,26 @@
     margin-right: 0;
   }
 }
+
+/* カレンダーのポジション保有期間表示 */
+[data-controller="calendar"] .position-holding-period {
+  border: none;
+  border-radius: 3px;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+[data-controller="calendar"] .position-holding-period .fc-event-main {
+  padding: 2px 4px;
+  color: #ffffff;
+}
+
+/* 保有中 */
+[data-controller="calendar"] .position-open {
+  background-color: #2563eb;
+}
+
+/* 決済済み */
+[data-controller="calendar"] .position-closed {
+  background-color: #64748b;
+}
