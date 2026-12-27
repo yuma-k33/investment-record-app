@@ -37,6 +37,26 @@ class Position < ApplicationRecord
     settlements.sum(:profit_loss)
   end
 
+  def closed?
+    settled = if settlements.loaded?
+      settlements.sum(&:quantity)
+    else
+      settled_quantity
+    end
+
+    settled >= quantity
+  end
+
+  def holding_end_date(today: Date.current)
+    return today unless closed?
+
+    if settlements.loaded?
+      settlements.map(&:settlement_date).max
+    else
+      settlements.maximum(:settlement_date)
+    end
+  end
+
   private
 
   def quantity_not_below_settled_quantity
