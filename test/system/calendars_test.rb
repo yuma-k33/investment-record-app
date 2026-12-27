@@ -279,6 +279,93 @@ class CalendarsTest < ApplicationSystemTestCase
     end
   end
 
+  test "should open daily profit loss detail by clicking date" do
+    month = @today.beginning_of_month
+    date = month + 14.days
+
+    position = @user.positions.create!(
+      asset_type: :fx,
+      symbol: "USDJPY",
+      side: :long,
+      entry_date: month,
+      entry_price: 150,
+      price_currency: "JPY",
+      quantity: 1,
+      quantity_unit: "lot"
+    )
+
+    create_calendar_settlement(position, date, 5000)
+    create_calendar_settlement(position, date, -2000)
+
+    visit calendar_path
+
+    assert_calendar_month month
+    assert_daily_profit_loss date, "+3,000円", "text-green-600"
+
+    within(".fc-daygrid-day[data-date='#{date}']") do
+      find(".fc-daygrid-day-number").click
+    end
+
+    assert_current_path calendar_daily_profit_loss_path(date: date)
+    assert_selector "h1", text: "日別決済損益詳細"
+    assert_text date.strftime("%Y年%m月%d日")
+    assert_selector "tbody tr", count: 2
+    assert_selector "tbody td.text-green-600", exact_text: "5,000円"
+    assert_selector "tbody td.text-red-600", exact_text: "-2,000円"
+    assert_selector "p.text-green-600", exact_text: "+3,000円"
+
+    click_link "カレンダーへ戻る"
+
+    assert_current_path calendar_path
+    assert_calendar_month month
+    assert_daily_profit_loss date, "+3,000円", "text-green-600"
+  end
+
+  test "should open daily detail by clicking profit loss and empty date" do
+    month = @today.beginning_of_month
+    date = month + 19.days
+    empty_date = date + 1.day
+
+    position = @user.positions.create!(
+      asset_type: :fx,
+      symbol: "USDJPY",
+      side: :long,
+      entry_date: month,
+      entry_price: 150,
+      price_currency: "JPY",
+      quantity: 1,
+      quantity_unit: "lot"
+    )
+
+    create_calendar_settlement(position, date, -3000)
+
+    visit calendar_path
+
+    assert_calendar_month month
+    assert_daily_profit_loss date, "-3,000円", "text-red-600"
+
+    within(".fc-daygrid-day[data-date='#{date}']") do
+      find(".daily-profit-loss").click
+    end
+
+    assert_current_path calendar_daily_profit_loss_path(date: date)
+    assert_selector "p.text-red-600", exact_text: "-3,000円"
+
+    click_link "カレンダーへ戻る"
+
+    assert_calendar_month month
+
+    within(".fc-daygrid-day[data-date='#{empty_date}']") do
+      assert_no_selector ".daily-profit-loss"
+      find(".fc-daygrid-day-number").click
+    end
+
+    assert_current_path calendar_daily_profit_loss_path(date: empty_date)
+    assert_text "この日の決済履歴はありません。"
+    assert_selector "p.text-gray-600", exact_text: "0円"
+    assert_no_selector "tbody tr"
+  end
+
   private
 
   def assert_calendar_month(date)

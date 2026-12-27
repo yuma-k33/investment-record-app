@@ -1,0 +1,73 @@
+<div class="max-w-4xl mx-auto px-4 sm:px-6 py-10">
+  <h1 class="text-2xl font-bold text-center mb-4">
+    日別決済損益詳細
+  </h1>
+
+  <p class="text-center text-gray-600 mb-8">
+    <%= @date.strftime("%Y年%m月%d日") %>
+  </p>
+
+  <div class="border border-gray-200 rounded-lg p-6 mb-8">
+    <h2 class="font-bold text-gray-600 mb-2">
+      決済損益の合計
+    </h2>
+
+    <p class="text-2xl font-bold text-center <%= profit_loss_color(@total_profit_loss) %>">
+      <%= "+" if @total_profit_loss.positive? %><%= number_with_precision(@total_profit_loss, precision: 2, strip_insignificant_zeros: true, delimiter: ",") %>円
+    </p>
+  </div>
+
+  <div class="border border-gray-200 rounded-lg p-4 sm:p-6">
+    <h2 class="text-xl font-bold mb-4">決済履歴</h2>
+
+    <% if @settlements.any? %>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm whitespace-nowrap">
+          <thead class="bg-gray-100">
+            <tr>
+              <th class="px-3 py-3 text-left">投資対象</th>
+              <th class="px-3 py-3 text-left">銘柄</th>
+              <th class="px-3 py-3 text-right">決済数量</th>
+              <th class="px-3 py-3 text-right">決済損益</th>
+            </tr>
+          </thead>
+
+          <tbody class="divide-y divide-gray-200">
+            <% @settlements.each do |settlement| %>
+              <% position = settlement.position %>
+
+              <tr>
+                <td class="px-3 py-3">
+                  <%= t("enums.position.asset_type.#{position.asset_type}") %>
+                </td>
+
+                <td class="px-3 py-3 font-medium">
+                  <%= link_to position.symbol, position_path(position),
+                      class: "text-blue-600 hover:underline" %>
+                </td>
+
+                <td class="px-3 py-3 text-right">
+                  <%= number_with_delimiter(settlement.quantity.to_s("F")) %>
+                  <%= position.quantity_unit %>
+                </td>
+
+                <td class="px-3 py-3 text-right font-medium <%= profit_loss_color(settlement.profit_loss) %>">
+                  <%= number_with_precision(settlement.profit_loss, precision: 2, strip_insignificant_zeros: true, delimiter: ",") %>円
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <p class="text-center text-gray-500 py-6">
+        この日の決済履歴はありません。
+      </p>
+    <% end %>
+  </div>
+
+  <div class="mt-6">
+    <%= link_to "カレンダーへ戻る", calendar_path,
+        class: "inline-block border border-gray-300 rounded-lg px-4 py-2 hover:bg-gray-100" %>
+  </div>
+</div>

@@ -24,6 +24,22 @@ class CalendarsController < ApplicationController
     render json: { error: "日付の形式が正しくありません" }, status: :bad_request
   end
 
+  def show
+    no_store
+
+    @date = parse_calendar_date(params[:date])
+
+    @settlements = current_user.settlements
+                               .where(settlement_date: @date)
+                               .includes(:position)
+                               .order(:id)
+                               .load
+
+    @total_profit_loss = @settlements.sum(&:profit_loss)
+  rescue Date::Error
+    redirect_to calendar_path, alert: "日付の形式が正しくありません"
+  end
+
   private
 
   def parse_calendar_date(value)

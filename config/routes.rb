@@ -14,6 +14,7 @@ Rails.application.routes.draw do
   delete "logout", to: "sessions#destroy"
   get "calendar", to: "calendars#index", as: :calendar
   get "calendar/daily_profit_losses", to: "calendars#daily_profit_losses", as: :calendar_daily_profit_losses
+  get "calendar/daily_profit_losses/:date", to: "calendars#show", as: :calendar_daily_profit_loss
   resources :positions, only: [ :index, :new, :create, :show, :edit, :update, :destroy ] do
     member do
       get :confirm_delete

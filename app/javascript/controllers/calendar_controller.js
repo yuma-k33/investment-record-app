@@ -9,7 +9,8 @@ export default class extends Controller {
   static targets = ["calendar", "error"]
 
   static values = {
-    dailyProfitLossesUrl: String
+    dailyProfitLossesUrl: String,
+    dailyProfitLossDetailUrl: String
   }
 
   connect() {
@@ -25,6 +26,12 @@ export default class extends Controller {
         right: ""
       },
       height: "auto",
+      dateClick: (info) => {
+        this.openDailyProfitLossDetail(info.dateStr)
+      },
+      eventClick: (info) => {
+        this.openDailyProfitLossDetail(info.event.startStr)
+      },
       loading: (isLoading) => {
         if (isLoading) {
           this.calendarTarget.dataset.loadState = "loading"
@@ -96,6 +103,11 @@ export default class extends Controller {
   disconnect() {
     this.calendar?.destroy()
     this.calendar = null
+  }
+
+  openDailyProfitLossDetail(date) {
+    const url = this.dailyProfitLossDetailUrlValue.replace("DATE", date)
+    window.location.assign(url)
   }
 
   formatProfitLoss(profitLoss) {
