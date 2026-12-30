@@ -10,10 +10,15 @@ class SettlementsTest < ApplicationSystemTestCase
     fill_in "パスワード", with: "password123"
     click_button "ログイン"
 
-    assert_no_current_path login_path
+    assert_current_path calendar_path
+    assert_selector '[data-calendar-target="calendar"][data-load-state="loaded"]'
 
     visit position_path(@position)
-    assert_text "ポジション詳細"
+
+    assert_current_path position_path(@position)
+    assert_selector "h1", exact_text: "ポジション詳細"
+    assert_link "決済を登録する",
+      href: new_position_settlement_path(@position)
   end
 
   test "should manage partial settlements through browser" do
@@ -94,10 +99,16 @@ class SettlementsTest < ApplicationSystemTestCase
   private
 
   def register_settlement(date:, price:, quantity:, profit_loss:)
-    click_link "決済を登録する"
+    assert_current_path position_path(@position)
+    assert_selector "h1", exact_text: "ポジション詳細"
+
+    find_link(
+      "決済を登録する",
+      href: new_position_settlement_path(@position)
+    ).click
 
     assert_current_path new_position_settlement_path(@position), wait: 10
-    assert_selector "h1", text: "決済登録"
+    assert_selector "h1", exact_text: "決済登録"
 
     fill_in "settlement_settlement_date", with: Date.iso8601(date)
     fill_in "settlement_settlement_price", with: price

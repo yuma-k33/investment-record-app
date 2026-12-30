@@ -40,7 +40,21 @@ class User < ApplicationRecord
           side: position.side,
           start_date: position.entry_date,
           end_date: holding_end_date,
-          closed: position.closed?
+          closed: position.closed?,
+          settlements: position.settlements
+            .select do |settlement|
+              settlement.settlement_date >= start_date &&
+                settlement.settlement_date < end_date &&
+                settlement.settlement_date <= holding_end_date
+            end
+            .sort_by { |settlement| [ settlement.settlement_date, settlement.id ] }
+            .map do |settlement|
+              {
+                id: settlement.id,
+                settlement_date: settlement.settlement_date,
+                profit_loss: settlement.profit_loss
+              }
+            end
         }
       end
   end

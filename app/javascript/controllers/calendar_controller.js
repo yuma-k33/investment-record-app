@@ -35,6 +35,17 @@ export default class extends Controller {
           this.openDailyProfitLossDetail(info.event.startStr)
         }
       },
+      eventDidMount: (info) => {
+        if (info.event.classNames.includes("position-holding-period")) {
+          this.scheduleSettlementMarkers()
+        }
+      },
+      datesSet: () => {
+        this.scheduleSettlementMarkers()
+      },
+      windowResize: () => {
+        this.scheduleSettlementMarkers()
+      },
       loading: (isLoading) => {
         if (isLoading) {
           this.calendarTarget.dataset.loadState = "loading"
@@ -82,7 +93,10 @@ export default class extends Controller {
             classNames: [
               "position-holding-period",
               position.closed ? "position-closed" : "position-open"
-            ]
+            ],
+            extendedProps: {
+              settlements: position.settlements
+            }
           }))
 
           this.hideError()
@@ -92,6 +106,21 @@ export default class extends Controller {
           this.showError("カレンダーデータの取得に失敗しました。ページを再読み込みしてください。")
           failureCallback(error)
         }
+      },
+      eventContent: (info) => {
+        if (!info.event.classNames.includes("position-holding-period")) {
+          return true
+        }
+
+        const title = document.createElement("div")
+        title.className = "fc-event-title"
+        title.textContent = info.event.title
+
+        const markerLayer = document.createElement("div")
+        markerLayer.className = "settlement-marker-layer"
+        markerLayer.dataset.positionEventId = info.event.id
+
+        return { domNodes: [title, markerLayer] }
       }
     })
 
@@ -99,8 +128,98 @@ export default class extends Controller {
   }
 
   disconnect() {
+    cancelAnimationFrame(this.markerFrame)
     this.calendar?.destroy()
     this.calendar = null
+  }
+
+  scheduleSettlementMarkers() {
+    cancelAnimationFrame(this.markerFrame)
+
+    this.markerFrame = requestAnimationFrame(() => {
+      this.renderSettlementMarkers()
+    })
+  }
+
+  renderSettlementMarkers() {
+    if (!this.calendar) return
+
+    const layers = this.calendarTarget.querySelectorAll(
+      ".settlement-marker-layer"
+    )
+
+    layers.forEach((layer) => {
+      layer.replaceChildren()
+
+      const event = this.calendar.getEventById(
+        layer.dataset.positionEventId
+      )
+
+      if (!event) return
+
+      const bar = layer.closest(".position-holding-period")
+      const week = layer.closest(".fc-daygrid-body tr")
+
+      if (!bar || !week) return
+
+      const barRect = bar.getBoundingClientRect()
+      const layerRect = layer.getBoundingClientRect()
+
+      if (layerRect.width <= 0) return
+
+      const days = week.querySelectorAll(".fc-daygrid-day[data-date]")
+
+      days.forEach((day) => {
+        const date = day.dataset.date
+        const dayRect = day.getBoundingClientRect()
+        const center = dayRect.left + dayRect.width / 2
+
+        if (date < event.startStr || date >= event.endStr) return
+        if (center < barRect.left || center > barRect.right) return
+
+        const settlements = (event.extendedProps.settlements || [])
+          .filter((settlement) => settlement.settlement_date === date)
+
+        if (settlements.length === 0) return
+
+        const group = document.createElement("div")
+        group.className = "settlement-marker-group"
+        group.style.left = `${center - layerRect.left}px`
+        group.dataset.date = date
+        group.style.maxWidth = `${Math.max(0, dayRect.width - 6)}px`
+
+        settlements.forEach((settlement) => {
+          const marker = document.createElement("span")
+
+          marker.className = [
+            "settlement-marker",
+            this.settlementMarkerColor(settlement.profit_loss)
+          ].join(" ")
+
+          marker.dataset.settlementId = settlement.id
+          marker.title = `${date} ${this.formatProfitLoss(settlement.profit_loss)}`
+          marker.setAttribute("aria-label", marker.title)
+
+          group.appendChild(marker)
+        })
+
+        layer.appendChild(group)
+      })
+    })
+  }
+
+  settlementMarkerColor(profitLoss) {
+    const color = this.profitLossColor(profitLoss)
+
+    if (color === "text-gray-600") {
+      return "settlement-marker-zero"
+    }
+
+    if (color === "text-red-600") {
+      return "settlement-marker-loss"
+    }
+
+    return "settlement-marker-profit"
   }
 
   async fetchCalendarData(path, startDate, endDate) {

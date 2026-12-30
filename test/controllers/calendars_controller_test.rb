@@ -563,8 +563,28 @@ class CalendarsControllerTest < ActionDispatch::IntegrationTest
         "side" => "long",
         "start_date" => "2026-12-01",
         "end_date" => "2026-12-27",
-        "closed" => false
+        "closed" => false,
+        "settlements" => [
+          {
+            "id" => settlements(:one).id,
+            "settlement_date" => "2026-12-03",
+            "profit_loss" => "5000.0"
+          },
+          {
+            "id" => settlements(:two).id,
+            "settlement_date" => "2026-12-05",
+            "profit_loss" => "-2000.0"
+          }
+        ]
       }, response.parsed_body.first)
+
+      assert_empty response.parsed_body.last["settlements"]
+
+      settlement_ids = response.parsed_body.flat_map do |period|
+        period["settlements"].map { |settlement| settlement["id"] }
+      end
+
+      assert_not_includes settlement_ids, settlements(:three).id
 
       assert_includes response.headers["Cache-Control"], "no-store"
     end
