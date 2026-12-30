@@ -95,7 +95,10 @@ export default class extends Controller {
               position.closed ? "position-closed" : "position-open"
             ],
             extendedProps: {
-              settlements: position.settlements
+              settlements: position.settlements,
+              closed: position.closed,
+              endDate: position.end_date,
+              totalProfitLoss: position.total_profit_loss
             }
           }))
 
@@ -115,12 +118,16 @@ export default class extends Controller {
         const title = document.createElement("div")
         title.className = "fc-event-title"
         title.textContent = info.event.title
+        title.title = info.event.title
 
         const markerLayer = document.createElement("div")
         markerLayer.className = "settlement-marker-layer"
         markerLayer.dataset.positionEventId = info.event.id
 
-        return { domNodes: [title, markerLayer] }
+        const summary = document.createElement("div")
+        summary.className = "position-profit-loss-summary"
+
+        return { domNodes: [title, markerLayer, summary] }
       }
     })
 
@@ -162,10 +169,20 @@ export default class extends Controller {
 
       if (!bar || !week) return
 
+      const summary = bar.querySelector(".position-profit-loss-summary")
+
+      if (summary) {
+        summary.replaceChildren()
+      }
+
       const barRect = bar.getBoundingClientRect()
       const layerRect = layer.getBoundingClientRect()
 
       if (layerRect.width <= 0) return
+
+      const line = document.createElement("div")
+      line.className = "position-period-line"
+      layer.appendChild(line)
 
       const days = week.querySelectorAll(".fc-daygrid-day[data-date]")
 
@@ -177,6 +194,64 @@ export default class extends Controller {
         if (date < event.startStr || date >= event.endStr) return
         if (center < barRect.left || center > barRect.right) return
 
+        const offset = center - layerRect.left
+
+        const isStart = date === event.startStr
+        const isEnd = date === event.extendedProps.endDate
+
+        if (isStart) {
+          line.style.left = `${offset}px`
+        }
+
+        if (isEnd) {
+          line.style.right = `${layerRect.width - offset}px`
+        }
+
+        if (isStart || isEnd) {
+          const point = document.createElement("span")
+
+          point.className = [
+            "position-period-point",
+            isStart ? "position-start-point" : "",
+            isEnd ? "position-end-point" : ""
+          ].filter(Boolean).join(" ")
+
+          point.style.left = `${offset}px`
+          point.dataset.date = date
+
+          point.title = isStart && isEnd
+            ? event.extendedProps.closed
+              ? `開始日・終了日: ${date}`
+              : `開始日・保有中: ${date}`
+            : isStart
+              ? `開始日: ${date}`
+              : event.extendedProps.closed
+                ? `終了日: ${date}`
+                : `保有中: ${date}`
+
+          point.setAttribute("aria-label", point.title)
+
+          layer.appendChild(point)
+        }
+
+        if (isEnd && event.extendedProps.closed && summary) {
+          const profitLoss = event.extendedProps.totalProfitLoss
+
+          const amount = document.createElement("span")
+
+          amount.className = [
+            "position-total-profit-loss",
+            this.profitLossColor(profitLoss)
+          ].join(" ")
+
+          amount.dataset.date = date
+          amount.textContent = this.formatProfitLoss(profitLoss)
+          amount.title = `確定損益合計: ${amount.textContent}`
+          amount.style.width = `${dayRect.width}px`
+
+          summary.appendChild(amount)
+        }
+
         const settlements = (event.extendedProps.settlements || [])
           .filter((settlement) => settlement.settlement_date === date)
 
@@ -184,7 +259,7 @@ export default class extends Controller {
 
         const group = document.createElement("div")
         group.className = "settlement-marker-group"
-        group.style.left = `${center - layerRect.left}px`
+        group.style.left = `${offset}px`
         group.dataset.date = date
         group.style.maxWidth = `${Math.max(0, dayRect.width - 6)}px`
 

@@ -41,6 +41,7 @@ class User < ApplicationRecord
           start_date: position.entry_date,
           end_date: holding_end_date,
           closed: position.closed?,
+          total_profit_loss: position.settlements.sum(&:profit_loss),
           settlements: position.settlements
             .select do |settlement|
               settlement.settlement_date >= start_date &&
