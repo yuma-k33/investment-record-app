@@ -456,8 +456,22 @@ class UserTest < ActiveSupport::TestCase
       side: positions(:one).side,
       start_date: positions(:one).entry_date,
       end_date: today,
-      closed: false
+      closed: false,
+      settlements: [
+        {
+          id: settlements(:one).id,
+          settlement_date: settlements(:one).settlement_date,
+          profit_loss: BigDecimal("5000")
+        },
+        {
+          id: settlements(:two).id,
+          settlement_date: settlements(:two).settlement_date,
+          profit_loss: BigDecimal("-2000")
+        }
+      ]
     }, result.first)
+
+    assert_empty result.last[:settlements]
   end
 
   test "全決済済みポジションの保有終了日を取得できる" do
@@ -532,5 +546,42 @@ class UserTest < ActiveSupport::TestCase
     )
 
     assert_empty result
+  end
+
+  test "表示期間内の決済のみ取得し同日の複数決済も保持する" do
+    position = positions(:one)
+
+    same_day_settlement = position.settlements.create!(
+      settlement_date: "2026-12-05",
+      settlement_price: 2700,
+      quantity: "0.01",
+      profit_loss: 0
+    )
+
+    position.settlements.create!(
+      settlement_date: "2026-12-06",
+      settlement_price: 2700,
+      quantity: "0.01",
+      profit_loss: 1000
+    )
+
+    result = users(:one).position_holding_periods(
+      start_date: Date.new(2026, 12, 5),
+      end_date: Date.new(2026, 12, 6),
+      today: Date.new(2026, 12, 27)
+    )
+
+    period = result.find { |item| item[:id] == position.id }
+    markers = period[:settlements]
+
+    assert_equal 2, markers.size
+
+    assert_equal [ settlements(:two).id, same_day_settlement.id ].sort,
+                 markers.map { |marker| marker[:id] }
+
+    assert markers.all? { |marker| marker[:settlement_date] == Date.new(2026, 12, 5) }
+
+    assert_includes markers.map { |marker| marker[:profit_loss] }, BigDecimal("-2000")
+    assert_includes markers.map { |marker| marker[:profit_loss] }, BigDecimal("0")
   end
 end

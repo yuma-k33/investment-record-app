@@ -175,7 +175,7 @@ class CalendarsTest < ApplicationSystemTestCase
 
   test "should update daily profit losses after settlement changes" do
     month = @today.beginning_of_month
-    date = month + 19.days
+    date = @today
 
     position = @user.positions.create!(
       asset_type: :fx,
@@ -188,6 +188,8 @@ class CalendarsTest < ApplicationSystemTestCase
       quantity_unit: "lot"
     )
 
+    marker_layer = ".settlement-marker-layer[data-position-event-id='position-#{position.id}']"
+
     # 初期状態の確認
     visit calendar_path
     assert_calendar_month month
@@ -195,6 +197,8 @@ class CalendarsTest < ApplicationSystemTestCase
     within(".fc-daygrid-day[data-date='#{date}']") do
       assert_no_selector ".daily-profit-loss"
     end
+
+    assert_no_selector "#{marker_layer} .settlement-marker"
 
     # 1回目の決済登録
     visit position_path(position)
@@ -207,8 +211,13 @@ class CalendarsTest < ApplicationSystemTestCase
       profit_loss: "5000"
     )
 
+    first_settlement = position.settlements.find_by!(profit_loss: 5000)
+
     visit calendar_path
     assert_daily_profit_loss date, "+5,000円", "text-green-600"
+
+    assert_selector settlement_marker_selector(first_settlement),
+      class: "settlement-marker-profit"
 
     # 2回目の決済登録
     visit position_path(position)
@@ -221,8 +230,15 @@ class CalendarsTest < ApplicationSystemTestCase
       profit_loss: "-2000"
     )
 
+    second_settlement = position.settlements.find_by!(profit_loss: -2000)
+
     visit calendar_path
     assert_daily_profit_loss date, "+3,000円", "text-green-600"
+
+    assert_selector settlement_marker_selector(second_settlement),
+      class: "settlement-marker-loss"
+
+    assert_selector "#{marker_layer} .settlement-marker", count: 2
 
     # 2回目の決済を編集
     visit position_path(position)
@@ -233,20 +249,25 @@ class CalendarsTest < ApplicationSystemTestCase
 
     assert_text "決済編集"
 
-    fill_in "settlement_profit_loss", with: "-8000"
+    fill_in "settlement_profit_loss", with: "8000"
     click_button "更新する"
 
     assert_current_path position_path(position)
     assert_text "決済を更新しました"
 
     visit calendar_path
-    assert_daily_profit_loss date, "-3,000円", "text-red-600"
+    assert_daily_profit_loss date, "+13,000円", "text-green-600"
+
+    assert_selector settlement_marker_selector(second_settlement),
+      class: "settlement-marker-profit"
+
+    assert_selector "#{marker_layer} .settlement-marker-profit", count: 2
 
     # 2回目の決済を削除
     visit position_path(position)
 
     accept_confirm "この決済情報を削除しますか？" do
-      within find("tbody tr", text: "-8,000.0円") do
+      within find("tbody tr", text: "8,000.0円") do
         click_link "削除"
       end
     end
@@ -256,6 +277,12 @@ class CalendarsTest < ApplicationSystemTestCase
 
     visit calendar_path
     assert_daily_profit_loss date, "+5,000円", "text-green-600"
+
+    assert_selector settlement_marker_selector(first_settlement),
+      class: "settlement-marker-profit"
+
+    assert_no_selector settlement_marker_selector(second_settlement)
+    assert_selector "#{marker_layer} .settlement-marker", count: 1
 
     # 最後の決済を削除
     visit position_path(position)
@@ -271,12 +298,13 @@ class CalendarsTest < ApplicationSystemTestCase
     assert_no_selector "tbody tr", text: "5,000.0円"
 
     visit calendar_path
-
     assert_calendar_month month
 
     within(".fc-daygrid-day[data-date='#{date}']") do
       assert_no_selector ".daily-profit-loss"
     end
+
+    assert_no_selector "#{marker_layer} .settlement-marker"
   end
 
   test "should open daily profit loss detail by clicking date" do
@@ -461,7 +489,100 @@ class CalendarsTest < ApplicationSystemTestCase
       text: "TEST_OTHER"
   end
 
+  test "should display settlement markers with correct colors" do
+    date = @today
+
+    position = @user.positions.create!(
+      asset_type: :fx,
+      symbol: "TEST_MARKERS",
+      side: :long,
+      entry_date: date,
+      entry_price: 150,
+      price_currency: "JPY",
+      quantity: 1,
+      quantity_unit: "lot"
+    )
+
+    other_position = users(:two).positions.create!(
+      asset_type: :fx,
+      symbol: "TEST_OTHER_MARKERS",
+      side: :long,
+      entry_date: date,
+      entry_price: 150,
+      price_currency: "JPY",
+      quantity: 1,
+      quantity_unit: "lot"
+    )
+
+    profit = create_calendar_settlement(position, date, 5000)
+    loss = create_calendar_settlement(position, date, -2000)
+    zero = create_calendar_settlement(position, date, 0)
+    other = create_calendar_settlement(other_position, date, 9999)
+
+    visit calendar_path
+    assert_calendar_loaded
+
+    assert_selector settlement_marker_selector(profit),
+      class: "settlement-marker-profit"
+
+    assert_selector settlement_marker_selector(loss),
+      class: "settlement-marker-loss"
+
+    assert_selector settlement_marker_selector(zero),
+      class: "settlement-marker-zero"
+
+    within(".settlement-marker-layer[data-position-event-id='position-#{position.id}']") do
+      within(".settlement-marker-group[data-date='#{date}']") do
+        assert_selector ".settlement-marker", count: 3
+      end
+    end
+
+    assert_no_selector settlement_marker_selector(other)
+
+    assert_daily_profit_loss date, "+3,000円", "text-green-600"
+  end
+
+  test "should display settlement markers across months" do
+    month = @today.beginning_of_month
+    previous_date = month.prev_month.beginning_of_month + 14.days
+    current_date = month
+
+    position = @user.positions.create!(
+      asset_type: :fx,
+      symbol: "TEST_MONTH_MARKERS",
+      side: :long,
+      entry_date: previous_date,
+      entry_price: 150,
+      price_currency: "JPY",
+      quantity: 1,
+      quantity_unit: "lot"
+    )
+
+    previous = create_calendar_settlement(position, previous_date, 5000)
+    current = create_calendar_settlement(position, current_date, -3000)
+
+    visit calendar_path
+    assert_calendar_month month
+
+    assert_selector ".settlement-marker-group[data-date='#{current_date}'] #{settlement_marker_selector(current)}"
+
+    find(".fc-prev-button:not([disabled])").click
+    assert_calendar_month month.prev_month
+
+    assert_selector ".settlement-marker-group[data-date='#{previous_date}'] #{settlement_marker_selector(previous)}"
+
+    find(".fc-next-button:not([disabled])").click
+    assert_calendar_month month
+
+    assert_selector settlement_marker_selector(current),
+      class: "settlement-marker-loss"
+  end
+
   private
+
+  def settlement_marker_selector(settlement)
+    ".settlement-marker[data-settlement-id='#{settlement.id}']"
+  end
 
   def assert_calendar_month(date)
     assert_selector ".fc-toolbar-title",

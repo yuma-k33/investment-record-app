@@ -71,3 +71,55 @@
 [data-controller="calendar"] .position-closed {
   background-color: #64748b;
 }
+
+/* 決済日のマーカー表示 */
+[data-controller="calendar"] .position-holding-period .fc-event-main {
+  position: relative;
+  padding-bottom: 10px;
+}
+
+[data-controller="calendar"] .settlement-marker-layer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1px;
+  height: 8px;
+  pointer-events: none;
+}
+
+[data-controller="calendar"] .settlement-marker-group {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  height: 8px;
+}
+
+[data-controller="calendar"] .settlement-marker {
+  display: block;
+  width: 7px;
+  height: 7px;
+  min-width: 0;
+  flex-shrink: 1;
+  border: 1px solid #ffffff;
+  border-radius: 50%;
+  pointer-events: auto;
+}
+
+/* 利益 */
+[data-controller="calendar"] .settlement-marker-profit {
+  background-color: #22c55e;
+}
+
+/* 損失 */
+[data-controller="calendar"] .settlement-marker-loss {
+  background-color: #ef4444;
+}
+
+/* 損益ゼロ */
+[data-controller="calendar"] .settlement-marker-zero {
+  background-color: #9ca3af;
+}
