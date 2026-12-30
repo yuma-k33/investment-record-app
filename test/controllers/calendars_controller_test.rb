@@ -564,6 +564,7 @@ class CalendarsControllerTest < ActionDispatch::IntegrationTest
         "start_date" => "2026-12-01",
         "end_date" => "2026-12-27",
         "closed" => false,
+        "total_profit_loss" => "3000.0",
         "settlements" => [
           {
             "id" => settlements(:one).id,

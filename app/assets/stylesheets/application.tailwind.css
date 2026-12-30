@@ -22,7 +22,7 @@
   }
 }
 
-/* カレンダーの日別決済損益表示 */
+/* 日別決済損益表示 */
 [data-controller="calendar"] .daily-profit-loss {
   background-color: transparent;
   border: none;
@@ -40,62 +40,81 @@
   overflow-wrap: anywhere;
 }
 
-/* 日別決済損益のスマートフォン表示 */
-@media (max-width: 639px) {
-  [data-controller="calendar"] .daily-profit-loss {
-    font-size: 0.6875rem;
-    margin-left: 0;
-    margin-right: 0;
-  }
-}
-
-/* カレンダーのポジション保有期間表示 */
+/* ポジション保有期間表示 */
 [data-controller="calendar"] .position-holding-period {
+  background-color: transparent;
   border: none;
-  border-radius: 3px;
   font-size: 0.75rem;
   font-weight: 500;
 }
 
 [data-controller="calendar"] .position-holding-period .fc-event-main {
-  padding: 2px 4px;
-  color: #ffffff;
+  position: relative;
+  padding: 0 3px;
+  color: #374151;
+}
+
+[data-controller="calendar"] .position-holding-period .fc-event-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 14px;
 }
 
 /* 保有中 */
 [data-controller="calendar"] .position-open {
-  background-color: #2563eb;
+  --position-line-color: #2563eb;
 }
 
 /* 決済済み */
 [data-controller="calendar"] .position-closed {
-  background-color: #64748b;
+  --position-line-color: #64748b;
 }
 
-/* 決済日のマーカー表示 */
-[data-controller="calendar"] .position-holding-period .fc-event-main {
-  position: relative;
-  padding-bottom: 10px;
-}
-
+/* 横線とマーカーの表示領域 */
 [data-controller="calendar"] .settlement-marker-layer {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 1px;
-  height: 8px;
+  position: relative;
+  height: 10px;
   pointer-events: none;
 }
 
+/* 保有期間の横線 */
+[data-controller="calendar"] .position-period-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 4px;
+  height: 3px;
+  background-color: var(--position-line-color);
+}
+
+/* 開始点・終了点 */
+[data-controller="calendar"] .position-period-point {
+  position: absolute;
+  top: 1px;
+  width: 9px;
+  height: 9px;
+  transform: translateX(-50%);
+  border: 1px solid #ffffff;
+  border-radius: 50%;
+  background-color: var(--position-line-color);
+  pointer-events: auto;
+}
+
+[data-controller="calendar"] .position-open .position-end-point:not(.position-start-point) {
+  background-color: #ffffff;
+  border: 2px solid var(--position-line-color);
+}
+
+/* 決済マーカー */
 [data-controller="calendar"] .settlement-marker-group {
   position: absolute;
-  top: 0;
+  top: 1px;
   transform: translateX(-50%);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 1px;
-  height: 8px;
+  height: 9px;
 }
 
 [data-controller="calendar"] .settlement-marker {
@@ -122,4 +141,47 @@
 /* 損益ゼロ */
 [data-controller="calendar"] .settlement-marker-zero {
   background-color: #9ca3af;
+}
+
+/* 終了日の確定損益合計 */
+[data-controller="calendar"] .position-profit-loss-summary {
+  display: flex;
+  justify-content: flex-end;
+}
+
+[data-controller="calendar"] .position-total-profit-loss {
+  display: block;
+  max-width: 100%;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* スマートフォン向けの調整 */
+@media (max-width: 639px) {
+  [data-controller="calendar"] .daily-profit-loss {
+    font-size: 0.6875rem;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  [data-controller="calendar"] .position-holding-period {
+    font-size: 0.625rem;
+  }
+
+  [data-controller="calendar"] .position-holding-period .fc-event-main {
+    padding: 0 1px;
+  }
+
+  [data-controller="calendar"] .position-total-profit-loss {
+    font-size: 0.625rem;
+  }
+
+  [data-controller="calendar"] .settlement-marker {
+    width: 6px;
+    height: 6px;
+  }
 }

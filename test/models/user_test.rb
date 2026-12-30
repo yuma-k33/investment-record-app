@@ -457,6 +457,7 @@ class UserTest < ActiveSupport::TestCase
       start_date: positions(:one).entry_date,
       end_date: today,
       closed: false,
+      total_profit_loss: BigDecimal("3000"),
       settlements: [
         {
           id: settlements(:one).id,
@@ -574,6 +575,7 @@ class UserTest < ActiveSupport::TestCase
     period = result.find { |item| item[:id] == position.id }
     markers = period[:settlements]
 
+    assert_equal BigDecimal("4000"), period[:total_profit_loss]
     assert_equal 2, markers.size
 
     assert_equal [ settlements(:two).id, same_day_settlement.id ].sort,

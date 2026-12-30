@@ -578,6 +578,130 @@ class CalendarsTest < ApplicationSystemTestCase
       class: "settlement-marker-loss"
   end
 
+  test "should display start and current points for open position" do
+    start_date = @today - 14.days
+
+    position = @user.positions.create!(
+      asset_type: :fx,
+      symbol: "TEST_OPEN_POINTS",
+      side: :long,
+      entry_date: start_date,
+      entry_price: 150,
+      price_currency: "JPY",
+      quantity: 1,
+      quantity_unit: "lot"
+    )
+
+    layer = ".settlement-marker-layer[data-position-event-id='position-#{position.id}']"
+
+    visit calendar_path
+    assert_calendar_loaded
+
+    assert_selector "#{layer} .position-end-point[data-date='#{@today}']", count: 1
+    assert_selector "#{layer} .position-period-line"
+
+    assert_no_selector ".position-open .position-total-profit-loss"
+
+    if start_date.month != @today.month
+      find(".fc-prev-button:not([disabled])").click
+      assert_calendar_month start_date
+    end
+
+    assert_selector "#{layer} .position-start-point[data-date='#{start_date}']", count: 1
+  end
+
+  test "should display holding periods and total profit loss across months" do
+    month = @today.beginning_of_month
+    start_date = month.prev_month.beginning_of_month + 7.days
+    end_date = month
+
+    position = @user.positions.create!(
+      asset_type: :fx,
+      symbol: "TEST_MONTH_PERIOD",
+      side: :long,
+      entry_date: start_date,
+      entry_price: 150,
+      price_currency: "JPY",
+      quantity: 1,
+      quantity_unit: "lot"
+    )
+
+    position.settlements.create!(
+      settlement_date: start_date + 2.days,
+      settlement_price: 151,
+      quantity: 0.4,
+      profit_loss: 5000
+    )
+
+    position.settlements.create!(
+      settlement_date: end_date,
+      settlement_price: 152,
+      quantity: 0.6,
+      profit_loss: 10000
+    )
+
+    layer = ".settlement-marker-layer[data-position-event-id='position-#{position.id}']"
+
+    visit calendar_path
+    assert_calendar_month month
+
+    assert_selector "#{layer} .position-end-point[data-date='#{end_date}']", count: 1
+    assert_no_selector "#{layer} .position-start-point"
+
+    assert_selector ".position-total-profit-loss.text-green-600[data-date='#{end_date}']",
+      exact_text: "+15,000円"
+
+    find(".fc-prev-button:not([disabled])").click
+    assert_calendar_month month.prev_month
+
+    assert_selector "#{layer} .position-start-point[data-date='#{start_date}']", count: 1
+    assert_selector "#{layer} .position-period-line", minimum: 3
+
+    find(".fc-next-button:not([disabled])").click
+    assert_calendar_month month
+
+    assert_selector "#{layer} .position-end-point[data-date='#{end_date}']", count: 1
+
+    assert_selector ".position-total-profit-loss.text-green-600[data-date='#{end_date}']",
+      exact_text: "+15,000円"
+  end
+
+  test "should display holding period closed on the same day" do
+    date = @today
+
+    position = @user.positions.create!(
+      asset_type: :fx,
+      symbol: "TEST_SAME_DAY",
+      side: :long,
+      entry_date: date,
+      entry_price: 150,
+      price_currency: "JPY",
+      quantity: 1,
+      quantity_unit: "lot"
+    )
+
+    settlement = position.settlements.create!(
+      settlement_date: date,
+      settlement_price: 149,
+      quantity: 1,
+      profit_loss: -3000
+    )
+
+    layer = ".settlement-marker-layer[data-position-event-id='position-#{position.id}']"
+
+    visit calendar_path
+    assert_calendar_loaded
+
+    assert_selector "#{layer} .position-start-point.position-end-point[data-date='#{date}']",
+      count: 1
+
+    assert_selector settlement_marker_selector(settlement),
+      class: "settlement-marker-loss"
+
+    assert_selector ".position-total-profit-loss.text-red-600[data-date='#{date}']",
+      exact_text: "-3,000円"
+  end
+
   private
 
   def settlement_marker_selector(settlement)
