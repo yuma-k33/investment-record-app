@@ -14,6 +14,23 @@ class User < ApplicationRecord
   validates :password, length: { minimum: 8 }, allow_nil: true
   validates :password_confirmation, presence: true, if: -> { password.present? }
 
+  def holding_period_profit_losses
+    totals = {
+      short: BigDecimal("0"),
+      medium: BigDecimal("0"),
+      long: BigDecimal("0")
+    }
+
+    settlements.includes(:position).find_each do |settlement|
+      period = settlement.holding_period
+      next if period.nil?
+
+      totals[period] += settlement.profit_loss
+    end
+
+    totals
+  end
+
   def daily_profit_losses(start_date:, end_date:)
     settlements
       .where(settlement_date: start_date...end_date)

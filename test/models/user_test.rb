@@ -586,4 +586,142 @@ class UserTest < ActiveSupport::TestCase
     assert_includes markers.map { |marker| marker[:profit_loss] }, BigDecimal("-2000")
     assert_includes markers.map { |marker| marker[:profit_loss] }, BigDecimal("0")
   end
+
+  test "保有期間別に決済損益を集計できる" do
+    user = users(:one)
+
+    positions(:one).settlements.create!(
+      settlement_date: "2026-12-15",
+      settlement_price: 2700,
+      quantity: "0.01",
+      profit_loss: 8000
+    )
+
+    assert_equal({
+      short: BigDecimal("5000"),
+      medium: BigDecimal("-2000"),
+      long: BigDecimal("8000")
+    }, user.holding_period_profit_losses)
+  end
+
+  test "同じ保有期間の利益と損失を合算できる" do
+    user = users(:one)
+
+    positions(:one).settlements.create!(
+      settlement_date: "2026-12-03",
+      settlement_price: 2600,
+      quantity: "0.01",
+      profit_loss: -1000
+    )
+
+    assert_equal({
+      short: BigDecimal("4000"),
+      medium: BigDecimal("-2000"),
+      long: BigDecimal("0")
+    }, user.holding_period_profit_losses)
+  end
+
+  test "異なるポジションの決済損益を保有期間別に合算できる" do
+    user = users(:one)
+
+    positions(:three).settlements.create!(
+      settlement_date: "2026-12-09",
+      settlement_price: 96000,
+      quantity: "0.005",
+      profit_loss: 3000
+    )
+
+    assert_equal BigDecimal("8000"),
+                 user.holding_period_profit_losses[:short]
+  end
+
+  test "他のユーザーの決済損益は保有期間別集計に含まれない" do
+    user = users(:one)
+
+    positions(:two).settlements.create!(
+      settlement_date: "2026-12-05",
+      settlement_price: 150,
+      quantity: "0.1",
+      profit_loss: 10000
+    )
+
+    assert_equal({
+      short: BigDecimal("5000"),
+      medium: BigDecimal("-2000"),
+      long: BigDecimal("0")
+    }, user.holding_period_profit_losses)
+  end
+
+  test "決済データが存在しない場合はすべて0を返す" do
+    @user.save!
+
+    assert_equal({
+      short: BigDecimal("0"),
+      medium: BigDecimal("0"),
+      long: BigDecimal("0")
+    }, @user.holding_period_profit_losses)
+  end
+
+  test "小数点を含む決済損益を保有期間別に正確に集計できる" do
+    user = users(:one)
+
+    positions(:one).settlements.create!(
+      settlement_date: "2026-12-03",
+      settlement_price: 2700,
+      quantity: "0.01",
+      profit_loss: BigDecimal("1000.25")
+    )
+
+    result = user.holding_period_profit_losses
+
+    assert_equal BigDecimal("6000.25"), result[:short]
+    assert_instance_of BigDecimal, result[:short]
+  end
+
+  test "保有期間別の決済損益が相殺される場合は0を返す" do
+    user = users(:one)
+
+    positions(:one).settlements.create!(
+      settlement_date: "2026-12-03",
+      settlement_price: 2600,
+      quantity: "0.01",
+      profit_loss: -5000
+    )
+
+    assert_equal BigDecimal("0"),
+                 user.holding_period_profit_losses[:short]
+  end
+
+  test "決済の登録編集削除後に最新の保有期間別損益を取得できる" do
+    user = users(:one)
+    position = positions(:one)
+
+    settlement = position.settlements.create!(
+      settlement_date: "2026-12-15",
+      settlement_price: 2700,
+      quantity: "0.01",
+      profit_loss: 3000
+    )
+
+    assert_equal BigDecimal("3000"),
+                 user.holding_period_profit_losses[:long]
+
+    settlement.update!(
+      settlement_date: "2026-12-03",
+      profit_loss: 4000
+    )
+
+    result = user.holding_period_profit_losses
+
+    assert_equal BigDecimal("9000"), result[:short]
+    assert_equal BigDecimal("0"), result[:long]
+
+    settlement.destroy!
+
+    assert_equal({
+      short: BigDecimal("5000"),
+      medium: BigDecimal("-2000"),
+      long: BigDecimal("0")
+    }, user.holding_period_profit_losses)
+  end
 end
