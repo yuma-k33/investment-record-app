@@ -12,6 +12,29 @@ class Settlement < ApplicationRecord
   validate :quantity_within_position
   validate :settlement_date_on_or_after_entry_date
 
+  def holding_days
+    return if settlement_date.nil? || position&.entry_date.nil?
+
+    days = (settlement_date - position.entry_date).to_i
+    return if days.negative?
+
+    days
+  end
+
+  def holding_period
+    days = holding_days
+    return if days.nil?
+
+    case days
+    when 0..2
+      :short
+    when 3..13
+      :medium
+    else
+      :long
+    end
+  end
+
   private
 
   def quantity_within_position
