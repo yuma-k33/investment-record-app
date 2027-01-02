@@ -67,4 +67,52 @@ class StaticPagesControllerTest < ActionDispatch::IntegrationTest
                     text: email, count: 1
     end
   end
+
+  test "TOPページにサービス概要と主な機能が表示される" do
+    get root_path
+
+    assert_response :success
+    assert_select "title", "Investment Record App"
+    assert_select "h2", "主な機能"
+    assert_select "h3", "取引記録"
+    assert_select "h3", "カレンダー"
+    assert_select "h3", "保有期間別の損益集計"
+  end
+
+  test "未ログインユーザーには新規登録とログインへのリンクが表示される" do
+    get root_path
+
+    assert_response :success
+
+    assert_select "main" do
+      assert_select "a[href=?]", new_user_path,
+                    text: "無料で始める", count: 2
+      assert_select "a[href=?]", login_path,
+                    text: "ログイン", count: 1
+    end
+  end
+
+  test "ログインユーザーにはカレンダーと損益集計へのリンクが表示される" do
+    user = users(:one)
+
+    post login_path, params: {
+      email: user.email,
+      password: "password123"
+    }
+
+    assert_redirected_to calendar_path
+
+    get root_path
+
+    assert_response :success
+
+    assert_select "main" do
+      assert_select "a[href=?]", calendar_path,
+                    text: "カレンダーを開く", count: 2
+      assert_select "a[href=?]", holding_period_profit_losses_path,
+                    text: "損益集計を見る", count: 1
+      assert_select "a[href=?]", new_user_path, count: 0
+      assert_select "a[href=?]", login_path, count: 0
+    end
+  end
 end
