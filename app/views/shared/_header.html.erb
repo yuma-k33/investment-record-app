@@ -10,7 +10,9 @@
         <%= link_to "損益集計", holding_period_profit_losses_path,
             class: "hover:text-blue-600" %>
 
-        <span><%= current_user.name %></span>
+        <%= link_to current_user.name, account_settings_path,
+            class: "hover:text-blue-600 break-all" %>
+
         <%= button_to "ログアウト", logout_path, method: :delete %>
       <% else %>
         <%= link_to "ログイン", login_path %>
