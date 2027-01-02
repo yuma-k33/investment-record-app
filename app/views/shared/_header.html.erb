@@ -2,8 +2,14 @@
   <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
     <%= link_to "Investment Record App", root_path, class: "text-xl font-bold" %>
 
-    <nav class="flex items-center gap-4">
+    <nav class="flex flex-wrap items-center justify-center gap-4">
       <% if current_user %>
+        <%= link_to "カレンダー", calendar_path,
+            class: "hover:text-blue-600" %>
+
+        <%= link_to "損益集計", holding_period_profit_losses_path,
+            class: "hover:text-blue-600" %>
+
         <span><%= current_user.name %></span>
         <%= button_to "ログアウト", logout_path, method: :delete %>
       <% else %>

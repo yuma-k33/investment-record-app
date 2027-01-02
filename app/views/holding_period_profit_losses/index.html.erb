@@ -1,0 +1,51 @@
+<% content_for :title, "保有期間別の損益集計" %>
+
+<div class="max-w-4xl mx-auto px-4 sm:px-6 py-10">
+  <h1 class="text-2xl font-bold text-center mb-4">
+    保有期間別の損益集計
+  </h1>
+
+  <p class="text-center text-gray-600 mb-8">
+    全期間・全銘柄の決済損益
+  </p>
+
+  <div class="border border-gray-200 rounded-lg p-6 mb-8">
+    <h2 class="font-bold text-gray-600 text-center mb-2">
+      合計決済損益
+    </h2>
+
+    <p class="text-3xl font-bold text-center break-all <%= profit_loss_color(@total_profit_loss) %>">
+      <%= "+" if @total_profit_loss.positive? %><%= number_with_precision(@total_profit_loss, precision: 2, strip_insignificant_zeros: true, delimiter: ",") %>円
+    </p>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <% {
+      short: ["短期", "0〜2日"],
+      medium: ["中期", "3〜13日"],
+      long: ["長期", "14日以上"]
+    }.each do |period, (label, duration)| %>
+      <% profit_loss = @profit_losses.fetch(period) %>
+
+      <section id="<%= period %>-profit-loss"
+               class="border border-gray-200 rounded-lg p-5 text-center min-w-0">
+        <h2 class="text-lg font-bold mb-2">
+          <%= label %>
+        </h2>
+
+        <p class="text-sm text-gray-500 mb-4">
+          保有期間：<%= duration %>
+        </p>
+
+        <p class="text-2xl font-bold break-all <%= profit_loss_color(profit_loss) %>">
+          <%= "+" if profit_loss.positive? %><%= number_with_precision(profit_loss, precision: 2, strip_insignificant_zeros: true, delimiter: ",") %>円
+        </p>
+      </section>
+    <% end %>
+  </div>
+
+  <div class="mt-8">
+    <%= link_to "カレンダーへ戻る", calendar_path,
+        class: "inline-block border border-gray-300 rounded-lg px-4 py-2 hover:bg-gray-100" %>
+  </div>
+</div>
