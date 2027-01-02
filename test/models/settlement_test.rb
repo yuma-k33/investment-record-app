@@ -284,4 +284,84 @@ class SettlementTest < ActiveSupport::TestCase
     assert_equal Date.new(2026, 12, 6),
                  @settlement.reload.settlement_date
   end
+
+  test "取引開始日から決済日までの保有日数を算出できる" do
+    @settlement.settlement_date = @settlement.position.entry_date + 10.days
+
+    assert_equal 10, @settlement.holding_days
+  end
+
+  test "当日決済の保有日数は0日になる" do
+    @settlement.settlement_date = @settlement.position.entry_date
+
+    assert_equal 0, @settlement.holding_days
+    assert_equal :short, @settlement.holding_period
+  end
+
+  test "保有日数に応じて短期中期長期に分類できる" do
+    {
+      0 => :short,
+      1 => :short,
+      2 => :short,
+      3 => :medium,
+      7 => :medium,
+      13 => :medium,
+      14 => :long,
+      30 => :long,
+      365 => :long
+    }.each do |days, expected_period|
+      @settlement.settlement_date = @settlement.position.entry_date + days.days
+
+      assert_equal days, @settlement.holding_days
+      assert_equal expected_period, @settlement.holding_period
+    end
+  end
+
+  test "分割決済ごとに保有日数と保有期間を算出できる" do
+    position = positions(:one)
+
+    [
+      [ 2, :short ],
+      [ 7, :medium ],
+      [ 14, :long ]
+    ].each do |days, expected_period|
+      settlement = position.settlements.create!(
+        settlement_date: position.entry_date + days.days,
+        settlement_price: 2700,
+        quantity: "0.01",
+        profit_loss: 1000
+      )
+
+      assert_equal days, settlement.holding_days
+      assert_equal expected_period, settlement.holding_period
+    end
+  end
+
+  test "決済日がない場合は保有期間を算出しない" do
+    @settlement.settlement_date = nil
+
+    assert_nil @settlement.holding_days
+    assert_nil @settlement.holding_period
+  end
+
+  test "ポジションがない場合は保有期間を算出しない" do
+    @settlement.position = nil
+
+    assert_nil @settlement.holding_days
+    assert_nil @settlement.holding_period
+  end
+
+  test "取引開始日がない場合は保有期間を算出しない" do
+    @settlement.position.entry_date = nil
+
+    assert_nil @settlement.holding_days
+    assert_nil @settlement.holding_period
+  end
+
+  test "取引開始日より前の決済は保有期間を算出しない" do
+    @settlement.settlement_date = @settlement.position.entry_date - 1.day
+
+    assert_nil @settlement.holding_days
+    assert_nil @settlement.holding_period
+  end
 end
