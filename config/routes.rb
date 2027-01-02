@@ -13,6 +13,7 @@ Rails.application.routes.draw do
   post "login", to: "sessions#create"
   delete "logout", to: "sessions#destroy"
   get "calendar", to: "calendars#index", as: :calendar
+  get "holding_period_profit_losses", to: "holding_period_profit_losses#index", as: :holding_period_profit_losses
   get "calendar/daily_profit_losses", to: "calendars#daily_profit_losses", as: :calendar_daily_profit_losses
   get "calendar/daily_profit_losses/:date", to: "calendars#show", as: :calendar_daily_profit_loss
   get "calendar/position_holding_periods", to: "calendars#position_holding_periods", as: :calendar_position_holding_periods
