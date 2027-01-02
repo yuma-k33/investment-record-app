@@ -80,6 +80,16 @@ class AccountSettingsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.headers["Cache-Control"], "no-store"
   end
 
+  test "ユーザー名変更画面へのリンクが表示される" do
+    login_as(@user)
+
+    get account_settings_path
+
+    assert_response :success
+    assert_select "a[href=?]", edit_user_name_path,
+                  text: "変更する"
+  end
+
   private
 
   def login_as(user)
